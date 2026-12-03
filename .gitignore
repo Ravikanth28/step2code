@@ -1,0 +1,8 @@
+node_modules
+dist
+*.local
+.DS_Store
+# server data and secrets: never commit
+server/data
+server/.env
+.env

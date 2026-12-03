@@ -1,0 +1,79 @@
+/* =====================================================================
+   Visual refresh (Srinith's feedback: "looks a bit AI-made").
+   Same layout and content; calmer surfaces:
+   - one distinctive heading font everywhere (via --font-display in tokens.css)
+   - flat cards (no drop shadows), plain headers instead of gradient heroes
+   - a warm accent (orange) next to the blue for small labels and highlights
+   Loaded last, so it only overrides looks.
+   ===================================================================== */
+
+/* headings and small labels */
+h1, h2, h3 { letter-spacing: -0.012em; }
+.page-header h1 { font-family: var(--font-display); }
+.overline { color: var(--accent); }
+.lesson-section > .overline { color: var(--accent); }
+
+/* flat cards */
+.card { box-shadow: none; }
+.gym-track, .pr-item, .module, .dash-area { box-shadow: none; }
+.gym-track:hover, .pr-item:hover { box-shadow: none; transform: none; border-color: var(--gray-300); background: var(--gray-25); }
+
+/* ---------- C course: plain header instead of a dark box ---------- */
+.course-hero { background: none; color: var(--gray-900); padding: 4px 2px 24px; border-radius: 0; border-bottom: 1px solid var(--gray-200); }
+.course-hero h1 { font-family: var(--font-display); font-size: clamp(1.9rem, 4vw, 2.6rem); line-height: 1.08; }
+.course-hero .overline { color: var(--accent) !important; }
+.course-hero p, .course-hero .meta { color: var(--gray-600); }
+.course-hero .meta svg { color: var(--accent); }
+.course-hero .hero-robot { display: none; }
+.course-hero .stats { background: var(--surface); border: 1px solid var(--gray-200); }
+.course-hero .stats .text-sm { color: var(--gray-500) !important; }
+.course-hero .progress { background: var(--gray-100); }
+.course-hero .progress > span { background: var(--accent); }
+
+/* ---------- Logic gym: solid ink card instead of a blue-purple gradient ---------- */
+.gym-daily { background: var(--inverse); box-shadow: none; }
+.gym-skill-bar span { background: var(--accent); }
+
+/* ---------- Bug Hunt intro, progress page, paywall: flat ---------- */
+.dbg-hero { background: var(--surface); border: 1px solid var(--gray-200); border-left: 4px solid var(--accent); }
+.prog-level { background: var(--surface); }
+.prog-colbar span { background: var(--brand-500); }
+.paywall { background: var(--surface); }
+.checkout-done { background: var(--surface); border: 1px solid var(--gray-200); }
+
+/* ---------- sidebar "upgrade" card: soft accent instead of a glowing gradient ---------- */
+.sidebar-upgrade { background: var(--accent-soft); color: var(--gray-900); box-shadow: none; border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
+.sidebar-upgrade:hover { transform: none; border-color: var(--accent); }
+.sidebar-upgrade svg { color: var(--accent); }
+.sidebar-upgrade small { color: var(--gray-600); opacity: 1; }
+.sidebar-upgrade.warn { background: var(--error-50); border-color: var(--error-100); box-shadow: none; }
+.sidebar-upgrade.warn svg, .sidebar-upgrade.warn b { color: var(--error-700); }
+
+/* ribbons and step numbers: one solid colour */
+.price-ribbon, .lp-ribbon { background: var(--accent); }
+.lp-step-n { background: var(--brand-600); }
+.plan-chip.premium { background: var(--accent-soft); color: var(--accent); }
+
+/* ---------- admin ---------- */
+.adm-paywall.on { background: var(--surface); border-left: 4px solid var(--accent); }
+
+/* ---------- login and landing: solid colours, no glows ---------- */
+.auth-side, .auth-side.admin { background: var(--inverse); }
+.auth-side::after { display: none; }
+.lp-hero { background: var(--inverse); }
+.lp-hero::after { display: none; }
+.lp-hero h1 em { background: none; -webkit-text-fill-color: currentColor; color: var(--accent); }
+.lp-dark { background: var(--inverse); }
+.lp-alt { background: var(--gray-25); }
+.lp-band { background: var(--inverse); }
+
+/* area badge in the top bar: "Step2Code Admin" / "Step2Code Student" */
+.top-badge { display: inline-flex; align-items: center; gap: 7px; padding: 6px 6px 6px 12px; border-radius: 999px; border: 1px solid var(--gray-200); background: var(--surface); font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--gray-900); white-space: nowrap; flex: none; }
+.top-badge svg { width: 17px; height: 17px; }
+.top-badge i { font-style: normal; font-family: var(--font-body); font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; }
+.top-badge.admin svg { color: var(--brand-600); }
+.top-badge.admin i { background: var(--brand-600); color: #fff; }
+.top-badge.student svg { color: var(--accent); }
+.top-badge.student i { background: var(--accent); color: #fff; }
+@media (max-width: 900px) { .top-badge.student { display: none; } }
+@media (max-width: 640px) { .top-badge { font-size: 13px; padding-left: 9px; } .top-badge svg { display: none; } }

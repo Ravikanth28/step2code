@@ -1,0 +1,9 @@
+# Step2Code: public pages can be indexed; the student and admin areas need a login.
+User-agent: *
+Allow: /
+Disallow: /app
+Disallow: /admin
+Disallow: /api/
+Disallow: /reset-password
+
+Sitemap: https://step2code-fmwb.onrender.com/sitemap.xml
