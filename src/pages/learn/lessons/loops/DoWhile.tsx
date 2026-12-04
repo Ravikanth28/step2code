@@ -5,6 +5,7 @@ import { LoopFlow, PinScene, WhileVsDoScene } from '@/components/learn/LoopScene
 import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import { TraceTable } from '@/components/learn/TraceTable';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -253,6 +254,8 @@ export function DoWhile({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="do-while-loop" />
 
       <Quiz
         onComplete={complete}

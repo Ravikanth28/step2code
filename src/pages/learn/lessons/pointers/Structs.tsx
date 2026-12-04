@@ -8,6 +8,7 @@ import { MemRunner } from '@/components/learn/MemRunner';
 import { MemTrace } from '@/components/learn/MemTrace';
 import { CodeLab } from '@/components/learn/CodeLab';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -244,6 +245,8 @@ export function Structs({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="structs" />
 
       <Quiz
         onComplete={complete}

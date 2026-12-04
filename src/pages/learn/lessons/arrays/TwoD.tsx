@@ -5,6 +5,7 @@ import { MatrixScene } from '@/components/learn/ArrayScenes';
 import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import { TraceQuiz, TraceTable } from '@/components/learn/TraceTable';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -266,6 +267,8 @@ export function TwoD({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="2d-arrays" />
 
       <Quiz
         onComplete={complete}

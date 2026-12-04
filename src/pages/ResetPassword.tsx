@@ -2,10 +2,11 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, MailCheck } from 'lucide-react';
 import { api, type Role } from '@/lib/api';
+import { emailProblem, PASSWORD_HINT, passwordProblem, tidyEmail } from '@/lib/validate';
 import { AuthShell, Password } from '@/pages/Login';
 
 // ---------------------------------------------------------------------------
-// forgot password: ask for a reset link by email
+// forgot password: the request goes to the admin, who sets a new password and emails it to the student
 // ---------------------------------------------------------------------------
 
 export function ForgotPasswordPage() {
@@ -18,6 +19,8 @@ export function ForgotPasswordPage() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setErr('');
+    const problem = emailProblem(email);
+    if (problem) return setErr(problem);
     setBusy(true);
     try {
       await api('/auth/forgot', { body: { email, role } });
@@ -28,19 +31,32 @@ export function ForgotPasswordPage() {
       setBusy(false);
     }
   };
+  if (role === 'admin')
+    return (
+      <AuthShell role={role}>
+        <div className="stack-sm">
+          <h1>Forgot your admin password?</h1>
+          <p className="muted">Admin passwords are reset by the platform owner. Contact them, and they will set a new password for you.</p>
+        </div>
+        <p className="text-sm muted" style={{ textAlign: 'center' }}>
+          <Link to="/login?role=admin">Back to log in</Link>
+        </p>
+      </AuthShell>
+    );
   return (
     <AuthShell role={role}>
       <div className="stack-sm">
         <h1>Forgot your password?</h1>
-        <p className="muted">Type the email you signed up with. We will send you a link to set a new password.</p>
+        <p className="muted">Type the email you signed up with. Your admin will set a new password and email it to you.</p>
       </div>
       {sent ? (
         <div className="auth-ok" role="status">
           <MailCheck />
           <div>
-            <strong>Check your email</strong>
+            <strong>Request sent to your admin</strong>
             <p className="text-sm">
-              If an account exists for <b>{email}</b>, a reset link is on its way. It works once and expires in about an hour. Also look in the Spam folder.
+              If a student account exists for <b>{email}</b>, your admin will set a new password and email it to that address, usually within a day. Look in the Spam folder too.
+              After you log in, change it to your own password in <b>My profile</b>.
             </p>
           </div>
         </div>
@@ -48,7 +64,7 @@ export function ForgotPasswordPage() {
         <form className="stack-sm" style={{ gap: 18 }} onSubmit={submit}>
           <label className="field">
             Email
-            <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@college.edu" autoComplete="email" required autoFocus />
+            <input className="input" id="forgot-email" name="email" type="email" value={email} onChange={(e) => setEmail(tidyEmail(e.target.value))} placeholder="you@college.edu" autoComplete="email" autoCapitalize="none" spellCheck={false} required autoFocus />
           </label>
           {err && (
             <div className="auth-error" role="alert">
@@ -56,12 +72,12 @@ export function ForgotPasswordPage() {
             </div>
           )}
           <button className="btn btn-primary btn-lg" type="submit" disabled={busy}>
-            {busy ? 'Sending…' : 'Send reset link'}
+            {busy ? 'Sending…' : 'Ask admin to reset my password'}
           </button>
         </form>
       )}
       <p className="text-sm muted" style={{ textAlign: 'center' }}>
-        Remembered it? <Link to={role === 'admin' ? '/login?role=admin' : '/login'}>Back to log in</Link>
+        Remembered it? <Link to="/login">Back to log in</Link>
       </p>
     </AuthShell>
   );
@@ -93,7 +109,8 @@ export function ResetPasswordPage() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setErr('');
-    if (password.length < 8) return setErr('The password needs at least 8 characters.');
+    const problem = passwordProblem(password);
+    if (problem) return setErr(problem);
     if (password !== confirm) return setErr('The two passwords do not match.');
     setBusy(true);
     try {
@@ -109,7 +126,7 @@ export function ResetPasswordPage() {
     <AuthShell role={doneRole ?? 'student'}>
       <div className="stack-sm">
         <h1>Set a new password</h1>
-        <p className="muted">Choose a password with at least 8 characters.</p>
+        <p className="muted">Choose a password of {PASSWORD_HINT}</p>
       </div>
       {doneRole ? (
         <>
@@ -137,11 +154,11 @@ export function ResetPasswordPage() {
         <form className="stack-sm" style={{ gap: 18 }} onSubmit={submit}>
           <label className="field">
             New password
-            <Password id="new-password" value={password} onChange={setPassword} autoComplete="new-password" />
+            <Password id="new-password" name="password" value={password} onChange={setPassword} autoComplete="new-password" />
           </label>
           <label className="field">
             Confirm new password
-            <Password id="new-confirm" value={confirm} onChange={setConfirm} autoComplete="new-password" />
+            <Password id="new-confirm" name="confirm" value={confirm} onChange={setConfirm} autoComplete="new-password" />
           </label>
           {err && (
             <div className="auth-error" role="alert">

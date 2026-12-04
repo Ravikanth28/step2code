@@ -5,6 +5,7 @@ import { Eye, EyeOff, GraduationCap, ShieldCheck } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
 import { AuthSide } from '@/components/layout/AuthSide';
 import { api, type Role, type Settings, type User } from '@/lib/api';
+import { emailProblem, nameProblem, PASSWORD_HINT, PASSWORD_MAX, passwordProblem, tidyEmail } from '@/lib/validate';
 
 const HOME: Record<Role, string> = { student: '/app', admin: '/admin' };
 
@@ -40,11 +41,11 @@ function RoleTabs({ role, onChange }: { role: Role; onChange: (r: Role) => void 
   );
 }
 
-export function Password({ value, onChange, autoComplete, id }: { value: string; onChange: (v: string) => void; autoComplete: string; id: string }) {
+export function Password({ value, onChange, autoComplete, id, name }: { value: string; onChange: (v: string) => void; autoComplete: string; id: string; name?: string }) {
   const [show, setShow] = useState(false);
   return (
     <span className="pw-field">
-      <input className="input" id={id} type={show ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)} autoComplete={autoComplete} placeholder="Enter your password" required />
+      <input className="input" id={id} name={name ?? id} type={show ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)} autoComplete={autoComplete} placeholder="Enter your password" required />
       <button type="button" className="pw-eye" onClick={() => setShow((s) => !s)} aria-label={show ? 'Hide password' : 'Show password'}>
         {show ? <EyeOff /> : <Eye />}
       </button>
@@ -125,7 +126,7 @@ export function LoginPage() {
       <form className="stack-sm" style={{ gap: 18 }} onSubmit={submit}>
         <label className="field">
           {role === 'student' ? 'Email' : 'Admin email'}
-          <input className="input" id="login-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={role === 'student' ? 'you@college.edu' : 'admin@college.edu'} autoComplete="username" required />
+          <input className="input" id="login-email" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value.toLowerCase())} placeholder={role === 'student' ? 'you@college.edu' : 'admin@college.edu'} autoComplete="username" autoCapitalize="none" spellCheck={false} required />
         </label>
         <label className="field">
           <span className="field-row">
@@ -134,7 +135,7 @@ export function LoginPage() {
               Forgot password?
             </Link>
           </span>
-          <Password id="login-password" value={password} onChange={setPassword} autoComplete="current-password" />
+          <Password id="login-password" name="password" value={password} onChange={setPassword} autoComplete="current-password" />
         </label>
         {err && (
           <div className="auth-error" role="alert">
@@ -170,7 +171,7 @@ export function LoginPage() {
           </>
         ) : (
           <>
-            Need an admin account? <Link to="/register/admin">Register as admin</Link>
+            Admin accounts are made by invitation from the platform owner.
           </>
         )}
       </p>
@@ -193,12 +194,13 @@ export function RegisterPage({ role }: { role: Role }) {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setErr('');
-    if (f.password.length < 8) return setErr('The password needs at least 8 characters.');
+    const problem = nameProblem(f.name) ?? emailProblem(tidyEmail(f.email)) ?? passwordProblem(f.password);
+    if (problem) return setErr(problem);
     if (f.password !== f.confirm) return setErr('The two passwords do not match.');
     if (!consent) return setErr('Please accept the Terms of Use and Privacy Policy to continue.');
     setBusy(true);
     try {
-      const r = await api<{ user: User }>('/auth/register', { body: { role, ...f, consent } });
+      const r = await api<{ user: User }>('/auth/register', { body: { role, ...f, email: tidyEmail(f.email), consent } });
       nav(HOME[r.user.role], { replace: true });
     } catch (e2) {
       setErr((e2 as Error).message);
@@ -213,25 +215,25 @@ export function RegisterPage({ role }: { role: Role }) {
         <h1>{role === 'student' ? 'Create your student account' : 'Create an admin account'}</h1>
         <p className="muted">{role === 'student' ? 'Free to start. Your progress is saved to your account.' : 'Admin accounts need an invite code from the platform owner.'}</p>
       </div>
-      <RoleTabs role={role} onChange={(r) => nav(`/register/${r}`)} />
       <form className="stack-sm" style={{ gap: 14 }} onSubmit={submit}>
         <label className="field">
           Full name
-          <input className="input" value={f.name} onChange={(e) => set('name')(e.target.value)} autoComplete="name" placeholder={role === 'student' ? 'Aditi Kumar' : 'Prof. R. Iyer'} required />
+          <input className="input" id="reg-name" name="name" maxLength={80} value={f.name} onChange={(e) => set('name')(e.target.value)} autoComplete="name" placeholder={role === 'student' ? 'Aditi Kumar' : 'Prof. R. Iyer'} required />
         </label>
         <label className="field">
           Email
-          <input className="input" type="email" value={f.email} onChange={(e) => set('email')(e.target.value)} autoComplete="email" placeholder="you@college.edu" required />
+          <input className="input" id="reg-email" name="email" type="email" value={f.email} onChange={(e) => set('email')(e.target.value.toLowerCase())} autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="you@college.edu" required />
+          <small className="muted">Emails are saved in small letters.</small>
         </label>
         <label className="field">
           College
-          <input className="input" value={f.college} onChange={(e) => set('college')(e.target.value)} autoComplete="organization" placeholder="Your college name" />
+          <input className="input" id="reg-college" name="college" maxLength={120} value={f.college} onChange={(e) => set('college')(e.target.value)} autoComplete="organization" placeholder="Your college name" />
         </label>
         {role === 'student' && (
           <div className="auth-two">
             <label className="field">
               Department
-              <select className="input" value={f.department} onChange={(e) => set('department')(e.target.value)}>
+              <select className="input" id="reg-department" name="department" value={f.department} onChange={(e) => set('department')(e.target.value)}>
                 {['CSE', 'IT', 'AI & DS', 'ECE', 'EEE', 'MECH', 'CIVIL', 'Other'].map((d) => (
                   <option key={d}>{d}</option>
                 ))}
@@ -239,7 +241,7 @@ export function RegisterPage({ role }: { role: Role }) {
             </label>
             <label className="field">
               Year
-              <select className="input" value={f.year} onChange={(e) => set('year')(e.target.value)}>
+              <select className="input" id="reg-year" name="year" value={f.year} onChange={(e) => set('year')(e.target.value)}>
                 {['1', '2', '3', '4'].map((y) => (
                   <option key={y} value={y}>
                     Year {y}
@@ -252,22 +254,24 @@ export function RegisterPage({ role }: { role: Role }) {
         <div className="auth-two">
           <label className="field">
             Password
-            <Password id="reg-password" value={f.password} onChange={set('password')} autoComplete="new-password" />
+            <Password id="reg-password" name="password" value={f.password} onChange={set('password')} autoComplete="new-password" />
           </label>
           <label className="field">
             Confirm password
-            <Password id="reg-confirm" value={f.confirm} onChange={set('confirm')} autoComplete="new-password" />
+            <Password id="reg-confirm" name="confirm" value={f.confirm} onChange={set('confirm')} autoComplete="new-password" />
           </label>
+          <small className={`auth-two-hint ${f.password.length > PASSWORD_MAX ? 'field-err' : 'muted'}`} id="reg-password-hint">
+            {f.password.length > PASSWORD_MAX ? `Too long: ${f.password.length} of ${PASSWORD_MAX} characters.` : `Password: ${PASSWORD_HINT}`}
+          </small>
         </div>
         {role === 'admin' && (
           <label className="field">
             Admin invite code
-            <input className="input" value={f.inviteCode} onChange={(e) => set('inviteCode')(e.target.value)} placeholder="Given by the platform owner" required />
-            <small className="muted">The platform owner sets this code on the server (ADMIN_INVITE_CODE).</small>
-          </label>
+            <input className="input" id="reg-invite" name="inviteCode" autoComplete="off" value={f.inviteCode} onChange={(e) => set('inviteCode')(e.target.value)} placeholder="Given by the platform owner" required />
+              </label>
         )}
         <label className="consent">
-          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} required />
+          <input type="checkbox" id="reg-consent" name="consent" checked={consent} onChange={(e) => setConsent(e.target.checked)} required />
           <span>
             I agree to the{' '}
             <Link to="/terms" target="_blank">

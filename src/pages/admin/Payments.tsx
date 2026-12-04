@@ -93,11 +93,11 @@ function UpiSettings({ upi, ready, onSaved }: { upi: { id: string; name: string 
         <form className="pay-upi-form" onSubmit={save}>
           <label className="field">
             UPI ID
-            <input className="input mono" value={id} onChange={(e) => setId(e.target.value)} placeholder="yourname@okaxis" autoComplete="off" />
+            <input className="input mono" id="upi-id" name="upiId" value={id} onChange={(e) => setId(e.target.value)} placeholder="yourname@okaxis" autoComplete="off" />
           </label>
           <label className="field">
             Name students see
-            <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Step2Code" maxLength={50} />
+            <input className="input" id="upi-name" name="upiName" value={name} onChange={(e) => setName(e.target.value)} placeholder="Step2Code" maxLength={50} />
           </label>
           <button className="btn btn-primary" type="submit">
             <Save /> Save
@@ -199,7 +199,7 @@ function RequestRow({ r, onDone }: { r: Row; onDone: (text: string) => void }) {
               <div className="pay-reject-row">
                 <label className="field">
                   Why are you rejecting it? (the student sees this)
-                  <select className="input" value={reason} onChange={(e) => setReason(e.target.value)}>
+                  <select className="input" id="reject-reason" name="reason" value={reason} onChange={(e) => setReason(e.target.value)}>
                     {REASONS.map((x) => (
                       <option key={x}>{x}</option>
                     ))}

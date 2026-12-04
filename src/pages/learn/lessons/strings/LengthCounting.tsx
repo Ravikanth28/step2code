@@ -5,6 +5,7 @@ import { CountScene } from '@/components/learn/StringScenes';
 import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import { TraceQuiz, TraceTable } from '@/components/learn/TraceTable';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -266,6 +267,8 @@ export function LengthCounting({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="string-length-counting" />
 
       <Quiz
         onComplete={complete}

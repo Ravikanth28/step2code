@@ -230,7 +230,7 @@ export function UpiPay({ plan, amount, upi, pending: initialPending, onApproved 
           <p className="muted text-sm">
             After paying, open the payment in your UPI app and copy the 12-digit number called <b>UTR</b>, <b>UPI Ref No</b> or <b>UPI transaction ID</b>.
           </p>
-          <input className="input upi-utr" inputMode="numeric" autoComplete="off" maxLength={14} placeholder="e.g. 412345678901" value={utr} onChange={(e) => setUtr(e.target.value.replace(/[^\d\s]/g, ''))} aria-label="UTR number (12 digits)" />
+          <input className="input upi-utr" id="upi-utr" name="utr" inputMode="numeric" autoComplete="off" maxLength={14} placeholder="e.g. 412345678901" value={utr} onChange={(e) => setUtr(e.target.value.replace(/[^\d\s]/g, ''))} aria-label="UTR number (12 digits)" />
           {err && <div className="auth-error">{err}</div>}
           <button className="btn btn-primary btn-lg" type="submit" disabled={busy || utr.replace(/\s/g, '').length < 12}>
             {busy ? 'Sending…' : `I have paid ₹${amount}`}

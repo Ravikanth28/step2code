@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Check, Crown, Lock, Sparkles } from 'lucide-react';
 import { Robot } from '@/components/learn/Robot';
 import { useMaybeStudent } from '@/lib/session';
-import { canOpen, NEED_LABEL, type Need } from '@/lib/access';
+import { BASIC_MODULES_TEXT, PREMIUM_MODULES_TEXT, canOpen, NEED_LABEL, type Need } from '@/lib/access';
 
 /** True when the signed-in student can open content that needs `need`. */
 export function useCanOpen() {
@@ -23,8 +23,8 @@ export function LockTag({ need }: { need: Need }) {
 }
 
 const PERKS: Record<'basic' | 'premium', string[]> = {
-  basic: ['All 9 C course modules, every lesson', 'All Problems: worked examples + practice', 'Animated lessons with Bit'],
-  premium: ['Everything in Basic', 'Module 10+: advanced DSA', 'Logic gym: every track', 'Bug Hunt: zoo, 4 practice tracks', 'Interview mode + mock tests'],
+  basic: [`${BASIC_MODULES_TEXT}, every lesson`, 'All Problems: worked examples + practice', 'Animated lessons with Bit'],
+  premium: ['Everything in Basic', `${PREMIUM_MODULES_TEXT}: advanced DSA`, 'Logic gym: every track', 'Bug Hunt: zoo, 4 practice tracks', 'Interview mode + mock tests'],
 };
 
 /** Shown instead of locked content. */

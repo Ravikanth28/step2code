@@ -11,6 +11,7 @@ import { DsaStepper, type DStep } from '@/components/learn/DsaFlow';
 import { chainGameSteps } from '@/components/learn/StackHashGames';
 import { boxStep, chainPic, label, type Chains } from '@/components/learn/boxSteps';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   { mood: 'talk', title: 'Finding a phone number', text: <>Looking for one name in a list of 1000 names means checking up to 1000 entries. A phone book is faster: names are split by their <b>first letter</b>, so you jump straight to one small section.</> },
@@ -284,6 +285,8 @@ export function HashChaining({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="hash-table-chaining" />
 
       <Quiz
         onComplete={complete}

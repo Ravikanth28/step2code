@@ -12,6 +12,7 @@ import { circularGameSteps } from '@/components/learn/ListGames';
 import { chain, cool, listStep, setNode } from '@/components/learn/listSteps';
 import type { LNode, LPtr } from '@/components/learn/MemScene';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 // ---------------------------------------------------------------------------
 // Part 2: watch it (two examples)
@@ -339,6 +340,8 @@ export function CircularList({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="circular-linked-list" />
 
       <Quiz
         onComplete={complete}

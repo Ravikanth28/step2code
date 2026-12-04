@@ -179,6 +179,36 @@ export async function jsonStore(dataDir) {
     async paidPayments(userId) {
       return db.payments.filter((p) => p.status === 'paid' && (!userId || p.userId === userId));
     },
+
+    // ---- "forgot password" requests the admin handles
+    async findStudentByEmail(email) {
+      return pub(db.users.find((u) => u.role === 'student' && u.email === email) ?? null);
+    },
+    async addPasswordRequest(userId, email) {
+      db.pwRequests ??= [];
+      const open = db.pwRequests.find((r) => r.userId === userId && r.status === 'pending');
+      if (open) open.at = Date.now(); // asking again: just move it to the top
+      else db.pwRequests.push({ id: newId('pwr'), at: Date.now(), userId, email, status: 'pending' });
+      db.pwRequests = db.pwRequests.slice(-500);
+      save();
+    },
+    async listPasswordRequests() {
+      return (db.pwRequests ?? [])
+        .filter((r) => r.status === 'pending')
+        .map((r) => ({ ...r, student: pub(find(r.userId)) }))
+        .filter((r) => r.student)
+        .sort((a, b) => b.at - a.at);
+    },
+    async closePasswordRequests(userId, { status, by }) {
+      let n = 0;
+      for (const r of db.pwRequests ?? []) {
+        if (r.userId !== userId || r.status !== 'pending') continue;
+        Object.assign(r, { status, closedBy: by, closedAt: Date.now() });
+        n++;
+      }
+      if (n) save();
+      return n;
+    },
     async getProgress(id) {
       return db.progress[id] ?? { blob: null };
     },

@@ -5,7 +5,8 @@ import { PageHeader } from '@/components/ui/Card';
 import { AreaChart, BarChart, Donut } from '@/components/charts/Charts';
 import { api, initials, PLAN_NAME, type Plan, type Settings } from '@/lib/api';
 import { useAdmin } from '@/lib/session';
-import { TeacherPage } from '@/pages/app/Teacher';
+import { InsightsPage } from './Insights';
+import { BASIC_MODULES_TEXT, PLAN_COUNTS, PREMIUM_MODULES_TEXT } from '@/lib/access';
 
 interface Overview {
   settings: Settings;
@@ -422,8 +423,8 @@ export function AdminPricing() {
       <div className="adm-plan-edit">
         {(
           [
-            { key: 'basic', icon: Sparkles, name: 'Basic', val: basic, set: setBasic, items: ['All 9 C course modules', 'Problems: 13 worked examples + 20 practice'] },
-            { key: 'premium', icon: Crown, name: 'Premium', val: premium, set: setPremium, items: ['Everything in Basic', 'Module 10+: advanced DSA', 'Logic gym: all tracks', 'Bug Hunt: zoo, practice tracks', 'Interview mode + mock tests'] },
+            { key: 'basic', icon: Sparkles, name: 'Basic', val: basic, set: setBasic, items: [BASIC_MODULES_TEXT, `Problems: ${PLAN_COUNTS.worked} worked examples + ${PLAN_COUNTS.practice} practice`] },
+            { key: 'premium', icon: Crown, name: 'Premium', val: premium, set: setPremium, items: ['Everything in Basic', `${PREMIUM_MODULES_TEXT}: advanced DSA`, 'Logic gym: all tracks', 'Bug Hunt: zoo, practice tracks', 'Interview mode + mock tests'] },
           ] as const
         ).map((p) => (
           <div key={p.key} className={`paywall-plan ${p.key}`}>
@@ -434,7 +435,7 @@ export function AdminPricing() {
               Price (₹)
               <span className="adm-rupee">
                 <IndianRupee />
-                <input className="input" type="number" min={1} step={1} value={p.val} onChange={(e) => p.set(e.target.value)} />
+                <input className="input" id={`price-${p.name.toLowerCase()}`} name={`price-${p.name.toLowerCase()}`} type="number" min={1} step={1} value={p.val} onChange={(e) => p.set(e.target.value)} />
               </span>
             </label>
             <ul>
@@ -467,9 +468,6 @@ export function AdminPricing() {
 
 export function AdminInsights() {
   return (
-    <div className="stack">
-      <div className="adm-note">This page uses sample class data for now. Real per-student progress is on the Students page.</div>
-      <TeacherPage />
-    </div>
+    <InsightsPage />
   );
 }

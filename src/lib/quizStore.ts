@@ -29,6 +29,8 @@ interface State {
   answers: Record<string, (number | null)[]>;
   mistakes: Record<string, Record<string, Mistake>>;
   fixed: Record<string, number>;
+  /** how many quiz questions were wrong on the first (only) try, ever: for the admin's accuracy figure */
+  wrong?: number;
 }
 
 const EMPTY: State = { answers: {}, mistakes: {}, fixed: {} };
@@ -38,7 +40,11 @@ const subs = new Set<() => void>();
 function load(): State {
   try {
     const raw = localStorage.getItem(ns(QUIZ_KEY));
-    return raw ? { ...EMPTY, ...(JSON.parse(raw) as State) } : EMPTY;
+    if (!raw) return EMPTY;
+    const s = { ...EMPTY, ...(JSON.parse(raw) as State) };
+    // saved before the counter existed: start from the mistakes still open (fixed ones are not known any more)
+    if (s.wrong === undefined) s.wrong = Object.values(s.mistakes).reduce((n, m) => n + Object.keys(m).length, 0);
+    return s;
   } catch {
     return EMPTY;
   }
@@ -60,6 +66,14 @@ const subscribe = (f: () => void) => {
 export const quizState = () => state;
 export const useQuizState = () => useSyncExternalStore(subscribe, quizState, quizState);
 
+/** First-try quiz figures for the admin: questions answered, answered wrong, and mistakes still open per module id. */
+export function quizSummary(s: State = state) {
+  const answered = Object.values(s.answers).reduce((n, a) => n + a.filter((x) => x !== null && x !== undefined).length, 0);
+  const open: Record<string, number> = {};
+  for (const [mod, m] of Object.entries(s.mistakes)) if (Object.keys(m).length) open[mod] = Object.keys(m).length;
+  return { answered, wrong: Math.min(s.wrong ?? 0, answered), open };
+}
+
 /** Mistakes still to fix in a module. */
 export const pendingOf = (moduleId: string, s: State = state) => Object.entries(s.mistakes[moduleId] ?? {}).map(([id, m]) => ({ id, ...m }));
 export const pendingCount = (moduleId: string, s: State = state) => Object.keys(s.mistakes[moduleId] ?? {}).length;
@@ -71,14 +85,16 @@ export function recordAnswer(slug: string, moduleId: string, qi: number, total: 
   const answers = { ...state.answers, [slug]: Array.from({ length: total }, (_, i) => (i === qi ? pick : (prev[i] ?? null))) };
   let mistakes = state.mistakes;
   let fixed = state.fixed;
+  let wrong = state.wrong ?? 0;
   if (mistake) {
+    wrong++;
     mistakes = { ...mistakes, [moduleId]: { ...(mistakes[moduleId] ?? {}), [`${slug}#${qi}`]: { ...mistake, picked: pick, at: Date.now() } } };
     if (fixed[moduleId]) {
       fixed = { ...fixed };
       delete fixed[moduleId];
     }
   }
-  save({ answers, mistakes, fixed });
+  save({ ...state, answers, mistakes, fixed, wrong });
 }
 
 /** The student got a saved mistake right in the module review: it is fixed. */

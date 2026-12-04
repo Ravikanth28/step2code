@@ -5,6 +5,7 @@ import { FilterScene } from '@/components/learn/LoopScenes';
 import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import { TraceQuiz, TraceTable } from '@/components/learn/TraceTable';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -304,6 +305,8 @@ export function LoopConditions({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="loops-with-conditions" />
 
       <Quiz
         onComplete={complete}

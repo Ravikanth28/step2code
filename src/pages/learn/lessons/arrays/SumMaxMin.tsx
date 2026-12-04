@@ -5,6 +5,7 @@ import { WalkScene } from '@/components/learn/ArrayScenes';
 import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import { TraceQuiz, TraceTable } from '@/components/learn/TraceTable';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -256,6 +257,8 @@ export function SumMaxMin({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="sum-max-min" />
 
       <Quiz
         onComplete={complete}

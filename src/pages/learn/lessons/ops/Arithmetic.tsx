@@ -10,6 +10,7 @@ import { CodeBlock } from '@/components/ui/CodeBlock';
 import { fmtVal, mk, trace, type Env } from '@/lib/cexpr';
 import { useProgress } from '@/lib/progress';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const ENV: Env = { a: mk('int', 17), b: mk('int', 5), x: mk('double', 7.5) };
 const PCT_ENV: Env = { marks: mk('int', 45), total: mk('int', 50) };
@@ -591,6 +592,8 @@ export function Arithmetic({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="arithmetic-operators" />
 
       <Quiz
         onComplete={complete}

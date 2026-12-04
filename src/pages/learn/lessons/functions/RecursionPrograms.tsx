@@ -5,6 +5,7 @@ import { FibTreeScene } from '@/components/learn/FunctionScenes';
 import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import { CallTrace } from '@/components/learn/TraceTable';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -271,6 +272,8 @@ export function RecursionPrograms({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="recursion-programs" />
 
       <Quiz
         onComplete={complete}

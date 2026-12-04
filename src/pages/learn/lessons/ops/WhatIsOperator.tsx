@@ -10,6 +10,7 @@ import { fmtVal, mk, trace } from '@/lib/cexpr';
 import { useProgress } from '@/lib/progress';
 import { shuffle } from '@/lib/utils';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -546,6 +547,8 @@ export function WhatIsOperator({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="what-is-an-operator" />
 
       <Quiz
         onComplete={complete}

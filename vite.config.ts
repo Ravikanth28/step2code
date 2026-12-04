@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'node:url';
 import { resolve } from 'node:path';
+import { existsSync } from 'node:fs';
 import { course } from './src/data/course';
 import { LESSON_FILES } from './src/pages/learn/lessonFiles';
 import { PAID_FILES, type Tier } from './src/content/paidFiles';
@@ -27,6 +28,9 @@ function contentGates(): Plugin {
         m.lessons.forEach((l, i) => {
           const f = LESSON_FILES[l.slug];
           if (f) tierOf.set(norm(resolve(ROOT, `src/pages/learn/lessons/${f.file}.tsx`)), i === 0 ? 'free' : (m.plan ?? 'basic'));
+          // the lesson's practice questions and programs are locked like the lesson
+          const pf = resolve(ROOT, `src/pages/learn/practice/${l.slug}.tsx`);
+          if (existsSync(pf)) tierOf.set(norm(pf), i === 0 ? 'free' : (m.plan ?? 'basic'));
         });
       for (const [file, tier] of Object.entries(PAID_FILES)) tierOf.set(norm(resolve(ROOT, file)), tier);
 

@@ -6,6 +6,7 @@ import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import { CallTrace } from '@/components/learn/TraceTable';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -224,6 +225,8 @@ export function WhatIsFunction({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="what-is-a-function" />
 
       <Quiz
         onComplete={complete}

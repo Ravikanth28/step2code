@@ -80,7 +80,7 @@ export function ProgressPage() {
 
   return (
     <div className="stack prog">
-      <PageHeader crumbs={['You', 'My progress']} title="My progress" description="Everything you have learned, practised and earned, from your real activity." />
+      <PageHeader crumbs={['My progress']} title="My progress" description="Everything you have learned, practised and earned, from your real activity." />
 
       <div className="prog-top">
         <div className="prog-level">
@@ -117,7 +117,7 @@ export function ProgressPage() {
         </div>
       </div>
 
-      <div className="dash-grid">
+      <div className="dash-grid prog-even">
         <Card title="XP in the last 14 days">
           <div className="prog-chart" role="img" aria-label="XP per day for the last 14 days">
             {d14.map((d) => (
@@ -155,7 +155,7 @@ export function ProgressPage() {
         </div>
       </Card>
 
-      <div className="dash-grid">
+      <div className="dash-grid prog-even">
         <Card title="C course, module by module" flush>
           <div className="prog-mods">
             {s.modules.map((m) => (
@@ -191,13 +191,13 @@ export function ProgressPage() {
           <Card title="Mock tests" subtitle={s.mocks.length ? `Best: ${bestMock} / 10` : undefined}>
             {s.mocks.length === 0 ? (
               <p className="muted text-sm" style={{ margin: 0 }}>
-                No mock test yet. <Link to="/app/debug/mock">Take one</Link>: 10 questions, 20 minutes.
+                No mock test yet. A mock test has 10 questions and takes 20 minutes.
               </p>
             ) : (
               <div className="prog-mocks">
                 {[...s.mocks]
                   .reverse()
-                  .slice(0, 5)
+                  .slice(0, 6)
                   .map((m) => (
                     <div key={m.date}>
                       <small>{new Date(m.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</small>
@@ -211,6 +211,9 @@ export function ProgressPage() {
                   ))}
               </div>
             )}
+            <Link to="/app/debug/mock" className="btn btn-secondary btn-sm prog-mock-cta">
+              {s.mocks.length ? 'Take another mock test' : 'Take a mock test'}
+            </Link>
           </Card>
         </div>
       </div>

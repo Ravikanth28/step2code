@@ -7,6 +7,7 @@ import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import { TraceQuiz, TraceTable } from '@/components/learn/TraceTable';
 import { useProgress } from '@/lib/progress';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 // ---------------------------------------------------------------------------
 // Animations
@@ -552,6 +553,8 @@ export function LabPrograms({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="loop-lab-programs" />
 
       <Quiz
         onComplete={complete}

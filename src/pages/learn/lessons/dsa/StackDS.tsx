@@ -8,6 +8,7 @@ import { CodeLab } from '@/components/learn/CodeLab';
 import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import { CallTrace, TraceTable } from '@/components/learn/TraceTable';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -307,6 +308,8 @@ export function StackDS({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="stack-dsa" />
 
       <Quiz
         onComplete={complete}

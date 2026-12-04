@@ -3,7 +3,7 @@ import { pendingCount, useQuizState } from '@/lib/quizStore';
 import { course } from '@/data/course';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Brain, Bug, Crown, Flame, GraduationCap, Puzzle, Sparkles, Target, Trophy, Zap, RotateCcw } from 'lucide-react';
-import { Card } from '@/components/ui/Card';
+import { Breadcrumbs, Card } from '@/components/ui/Card';
 import { BarChart, ProgressBars, Segmented } from '@/components/charts/Charts';
 import { HeroBot } from '@/components/learn/HeroBot';
 import { dayOf, XP_PER_LEVEL } from '@/lib/progress';
@@ -77,6 +77,7 @@ export function DashboardPage() {
 
   return (
     <div className="stack dash v2">
+      <Breadcrumbs crumbs={['Dashboard']} />
       <PayNotice />
       <header className="dash-welcome">
         <div className="dash-welcome-text">

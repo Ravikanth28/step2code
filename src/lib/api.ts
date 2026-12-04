@@ -67,7 +67,12 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
       body: opts.body !== undefined ? JSON.stringify(opts.body) : opts.method && opts.method !== 'GET' ? '{}' : undefined,
     });
   } catch {
-    throw new ApiError('Cannot reach the server. Is it running? (npm run dev starts it)', 0);
+    throw new ApiError(
+      typeof navigator !== 'undefined' && navigator.onLine === false
+        ? 'You are offline. Check your internet connection and try again.'
+        : 'Could not reach Step2Code. Check your internet connection and try again in a moment.',
+      0,
+    );
   }
   const data = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) throw new ApiError(data.error ?? `Request failed (${res.status})`, res.status);

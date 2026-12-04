@@ -74,7 +74,7 @@ export function LogicTrackPage() {
   return (
     <div className="stack">
       <PageHeader
-        crumbs={['Learn', 'Logic gym', t.title]}
+        crumbs={['Logic gym', t.title]}
         title={`${t.icon} ${t.title}`}
         description={t.blurb}
         actions={
@@ -152,7 +152,7 @@ export function LogicDailyPage() {
   return (
     <div className="stack">
       <PageHeader
-        crumbs={['Learn', 'Logic gym', "Today's workout"]}
+        crumbs={['Logic gym', "Today's workout"]}
         title="Today's workout"
         description="5 puzzles, about 10 minutes. Finish all 5 to keep your streak."
         actions={

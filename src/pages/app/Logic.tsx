@@ -30,7 +30,7 @@ export function LogicPage() {
   return (
     <>
       <PageHeader
-        crumbs={['Learn', 'Logic gym']}
+        crumbs={['Logic gym']}
         title="Train your brain before your fingers"
         description="Every coding problem uses the same thinking patterns: spot the rule, compare, follow steps exactly, and reason it out. No code needed here."
       />
@@ -169,7 +169,7 @@ function NumberPuzzle() {
     <Card title="What comes next?" subtitle="Skill: finding the pattern" action={<span className="badge">Pattern</span>}>
       <p className="puzzle-prompt">2, 4, 8, 16, ?</p>
       <form className="row" onSubmit={(e) => { e.preventDefault(); check(); }}>
-        <input className="input input-sm" id="logic-p1" type="number" value={answer} onChange={(e) => setAnswer(e.target.value)} aria-label="Next number" />
+        <input className="input input-sm" id="logic-p1" name="answer1" type="number" value={answer} onChange={(e) => setAnswer(e.target.value)} aria-label="Next number" />
         <button className="btn btn-primary" type="submit">Check</button>
       </form>
       <FeedbackSlot state={fb} />
@@ -220,7 +220,7 @@ function TracePuzzle() {
       <form className="row" onSubmit={(e) => { e.preventDefault(); check(); }}>
         <label className="field">
           Value of x at the end
-          <input className="input input-sm" id="logic-p3" type="number" value={answer} onChange={(e) => setAnswer(e.target.value)} />
+          <input className="input input-sm" id="logic-p3" name="answer3" type="number" value={answer} onChange={(e) => setAnswer(e.target.value)} />
         </label>
         <button className="btn btn-primary" type="submit" style={{ alignSelf: 'flex-end' }}>Check</button>
       </form>

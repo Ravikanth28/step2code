@@ -10,6 +10,7 @@ import { fmtVal, mk, parse, bracketed, trace, type Env } from '@/lib/cexpr';
 import { useProgress } from '@/lib/progress';
 import { shuffle } from '@/lib/utils';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const ENV: Env = { a: mk('int', 10), b: mk('int', 3), c: mk('int', 2), d: mk('int', 4) };
 
@@ -512,6 +513,8 @@ export function Precedence({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="operator-precedence" />
 
       <Quiz
         onComplete={complete}

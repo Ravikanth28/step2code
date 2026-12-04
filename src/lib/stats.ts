@@ -11,6 +11,7 @@ import { usePractice } from './practiceStore';
 import { useGym } from './gym';
 import { useDebug } from './debugStore';
 import { registerSummary } from './session';
+import { quizSummary, useQuizState } from './quizStore';
 
 export interface Area {
   key: 'course' | 'problems' | 'logic' | 'debug';
@@ -64,7 +65,15 @@ export function useStats() {
 /** Keeps the summary the admin sees up to date (registered once inside the student area). */
 export function useRegisterSummary() {
   const s = useStats();
+  const quiz = useQuizState();
+  const nextModule = s.nextLesson ? s.nextLesson.module.number : course.length + 1;
   useEffect(() => {
-    registerSummary(() => ({ xp: s.xp, lessons: s.lessonsDone, problems: s.problemsSolved, logic: s.logicSolved, debug: s.debugDone, streak: s.streak }));
-  }, [s.xp, s.lessonsDone, s.problemsSolved, s.logicSolved, s.debugDone, s.streak]); // eslint-disable-line react-hooks/exhaustive-deps
+    const q = quizSummary(quiz);
+    const fix: Record<string, number> = {};
+    for (const [id, n] of Object.entries(q.open)) {
+      const m = course.find((x) => x.id === id);
+      if (m) fix[String(m.number)] = n;
+    }
+    registerSummary(() => ({ xp: s.xp, lessons: s.lessonsDone, problems: s.problemsSolved, logic: s.logicSolved, debug: s.debugDone, streak: s.streak, quizAnswered: q.answered, quizWrong: q.wrong, module: nextModule, fix }));
+  }, [s.xp, s.lessonsDone, s.problemsSolved, s.logicSolved, s.debugDone, s.streak, quiz, nextModule]); // eslint-disable-line react-hooks/exhaustive-deps
 }

@@ -5,8 +5,9 @@ import { NotificationBell } from '@/components/notify/NotificationBell';
 import { UnlockWatcher } from '@/components/unlock/StepLock';
 import { ThemeToggle } from '@/lib/theme';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Brain, Bug, ChartNoAxesColumn, Crown, Flame, GraduationCap, House, LogOut, Menu, Puzzle, Search, Sparkles, SquareTerminal, Zap, FolderCode } from 'lucide-react';
+import { Brain, Bug, CircleUserRound, ChartNoAxesColumn, Crown, Flame, GraduationCap, House, LogOut, Menu, Puzzle, Sparkles, SquareTerminal, Zap, FolderCode } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
+import { SearchBox } from './SearchBox';
 import { ProgressBar } from '@/components/ui/Card';
 import { useProgress, XP_PER_LEVEL } from '@/lib/progress';
 import { useStudent } from '@/lib/session';
@@ -28,6 +29,7 @@ const NAV = [
     heading: 'You',
     items: [
       { to: '/app/progress', label: 'My progress', icon: ChartNoAxesColumn },
+      { to: '/app/profile', label: 'My profile', icon: CircleUserRound },
       { to: '/app/programs', label: 'My programs', icon: FolderCode },
       { to: '/app/pricing', label: 'Plans', icon: Crown },
     ],
@@ -102,13 +104,13 @@ export function AppLayout() {
         </div>
 
         <div className="sidebar-user">
-          <span className="avatar">{initials(user.name)}</span>
-          <div className="meta">
+          <Link to="/app/profile" className="avatar" title="My profile" aria-label="My profile">{initials(user.name)}</Link>
+          <Link to="/app/profile" className="meta meta-link" title="My profile">
             <b>{user.name}</b>
             <span>
               {[user.department, user.year && `Year ${user.year}`].filter(Boolean).join(' · ') || user.email} · <span className={`plan-chip ${user.plan}`} title={user.planExpiresAt && user.plan !== 'free' ? `until ${fmtDate(user.planExpiresAt)}` : undefined}>{PLAN_NAME[user.plan]}</span>
             </span>
-          </div>
+          </Link>
           <button className="icon-btn" aria-label="Log out" title="Log out" style={{ marginLeft: 'auto' }} onClick={() => void logout()}>
             <LogOut />
           </button>
@@ -124,11 +126,7 @@ export function AppLayout() {
           <span className="top-badge student" title="You are in the student area">
             <GraduationCap aria-hidden /> Step2Code <i>Student</i>
           </span>
-          <div className="topbar-search">
-            <Search aria-hidden />
-            Search problems and concepts
-            <kbd>Ctrl K</kbd>
-          </div>
+          <SearchBox />
           <div className="topbar-right">
             <span className="stat-pill streak" title="Days in a row with some practice">
               <Flame aria-hidden />

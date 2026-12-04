@@ -45,7 +45,21 @@ function readBlob(): Record<string, string> {
 }
 
 /** A short summary the admin can see in the student list. */
-export type Summary = { xp: number; lessons: number; problems: number; logic: number; debug: number; streak: number };
+export type Summary = {
+  xp: number;
+  lessons: number;
+  problems: number;
+  logic: number;
+  debug: number;
+  streak: number;
+  /** lesson quiz questions answered, and how many of them were wrong on the first try */
+  quizAnswered: number;
+  quizWrong: number;
+  /** the module of the next lesson to do (one more than the last module when all are done) */
+  module: number;
+  /** quiz mistakes still to fix, by module number */
+  fix: Record<string, number>;
+};
 let summaryFn: (() => Summary) | null = null;
 /** The dashboard registers how to compute the summary (it knows all the stores). */
 export const registerSummary = (f: () => Summary) => {
@@ -107,9 +121,14 @@ function useSession(role: Role) {
   const [state, setState] = useState<{ user: User; settings: Settings } | 'loading' | 'out' | { error: string }>('loading');
   const load = useCallback(async () => {
     try {
-      const r = await api<{ user: User; settings: Settings }>(`/auth/me?role=${role}`);
-      setState(r);
-      return r;
+      const r = await api<{ user: User | null; settings: Settings }>(`/auth/me?role=${role}`);
+      if (!r.user) {
+        setState('out');
+        return null;
+      }
+      const signedIn = r as { user: User; settings: Settings };
+      setState(signedIn);
+      return signedIn;
     } catch (e) {
       setState(e instanceof ApiError && e.status === 401 ? 'out' : { error: (e as Error).message });
       return null;

@@ -5,6 +5,7 @@ import { MachineScene } from '@/components/learn/FunctionScenes';
 import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import { CallTrace, TraceTable } from '@/components/learn/TraceTable';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -274,6 +275,8 @@ export function FunctionLabs({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="function-lab-programs" />
 
       <Quiz
         onComplete={complete}

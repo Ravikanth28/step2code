@@ -5,6 +5,7 @@ import { JumpScene } from '@/components/learn/FunctionScenes';
 import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import { CallTrace } from '@/components/learn/TraceTable';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -239,6 +240,8 @@ export function DefineCall({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="defining-calling-functions" />
 
       <Quiz
         onComplete={complete}

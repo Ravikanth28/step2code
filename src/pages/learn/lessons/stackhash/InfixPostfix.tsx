@@ -11,6 +11,7 @@ import { StepperChooser, type DStep } from '@/components/learn/DsaFlow';
 import { infixGameSteps } from '@/components/learn/StackHashGames';
 import { boxStep, frame, label, row, stack } from '@/components/learn/boxSteps';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   { mood: 'talk', title: 'Humans write infix', text: <>We write <code>a + b * c</code> with the operator in the middle (<b>infix</b>). We know × comes before + because of <b>precedence</b>. A computer prefers postfix (last lesson), where the order is built in.</> },
@@ -317,6 +318,8 @@ export function InfixPostfix({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="infix-to-postfix" />
 
       <Quiz
         onComplete={complete}

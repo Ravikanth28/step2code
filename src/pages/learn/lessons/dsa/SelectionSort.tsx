@@ -7,6 +7,7 @@ import { CodeLab } from '@/components/learn/CodeLab';
 import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import { TraceTable } from '@/components/learn/TraceTable';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -227,6 +228,8 @@ export function SelectionSort({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="selection-sort" />
 
       <Quiz
         onComplete={complete}

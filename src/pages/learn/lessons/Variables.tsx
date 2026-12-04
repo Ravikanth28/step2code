@@ -5,6 +5,7 @@ import { CodeBlock } from '@/components/ui/CodeBlock';
 import { useProgress } from '@/lib/progress';
 import { Robot } from '@/components/learn/Robot';
 import type { LessonContentProps } from '../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const PARTS = [
   { text: 'int', label: 'type', explain: 'The data type. It says this box holds a whole number and needs 4 bytes.' },
@@ -127,6 +128,8 @@ export function Variables({ complete }: LessonContentProps) {
         </div>
         <Callout kind="tip">By convention, constants are written in CAPITALS so readers know they never change.</Callout>
       </Section>
+
+      <LessonPractice slug="variables" />
 
       <Quiz
         onComplete={complete}

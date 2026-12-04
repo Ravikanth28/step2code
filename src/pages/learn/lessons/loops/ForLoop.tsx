@@ -8,6 +8,7 @@ import { Robot } from '@/components/learn/Robot';
 import { TraceTable } from '@/components/learn/TraceTable';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import { useProgress } from '@/lib/progress';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 import type { LessonContentProps } from '../../LessonPage';
 
 const STORY: StoryPanel[] = [
@@ -308,6 +309,8 @@ export function ForLoop({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="for-loop" />
 
       <Quiz
         onComplete={complete}

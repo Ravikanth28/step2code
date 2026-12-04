@@ -149,7 +149,7 @@ export function AdminAudit() {
       <div className="adm-filters">
         <label className="adm-search">
           <Search />
-          <input placeholder="Search by email or target" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the audit log" />
+          <input id="audit-search" name="q" type="search" placeholder="Search by email or target" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the audit log" />
         </label>
         {GROUPS.map(([k, t]) => (
           <button key={k} className={`gym-choice ${group === k ? 'right' : ''}`} onClick={() => setGroup(k)}>

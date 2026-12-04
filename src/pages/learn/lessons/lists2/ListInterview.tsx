@@ -12,6 +12,7 @@ import { interviewGameSteps } from '@/components/learn/ListGames';
 import { chain, cool, listStep, setNode } from '@/components/learn/listSteps';
 import type { LNode, LPtr } from '@/components/learn/MemScene';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 // ---------------------------------------------------------------------------
 // Problem A: remove the n-th node from the end
@@ -374,6 +375,8 @@ export function ListInterview({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="linked-list-interview" />
 
       <Quiz
         onComplete={complete}

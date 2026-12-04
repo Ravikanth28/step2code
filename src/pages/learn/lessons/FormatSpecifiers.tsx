@@ -8,6 +8,7 @@ import { PrintfAnimator } from '@/components/learn/PrintfAnimator';
 import { Robot } from '@/components/learn/Robot';
 import { shuffle } from '@/lib/utils';
 import type { LessonContentProps } from '../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const SPECS: { spec: string; type: string; value: CValue; decl: string; note?: string }[] = [
   { spec: '%d', type: 'int', value: { type: 'int', value: 19 }, decl: 'int age = 19;' },
@@ -125,6 +126,8 @@ export function FormatSpecifiers({ complete }: LessonContentProps) {
           <code>%lf</code> for double. This difference catches many students in exams.
         </Callout>
       </Section>
+
+      <LessonPractice slug="format-specifiers" />
 
       <Quiz
         onComplete={complete}

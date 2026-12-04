@@ -9,6 +9,7 @@ import { Robot } from '@/components/learn/Robot';
 import { fmtVal, mk, trace, type Env } from '@/lib/cexpr';
 import { useProgress } from '@/lib/progress';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const TYPE_ENV: Env = { i: mk('int', 0), f: mk('float', 0) };
 const CHAIN_ENV: Env = { a: mk('int', 1), b: mk('int', 2), c: mk('int', 3), x: mk('int', 5) };
@@ -569,6 +570,8 @@ export function AssignmentOps({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="assignment-operators" />
 
       <Quiz
         onComplete={complete}

@@ -11,6 +11,7 @@ import { DsaStepper, type DStep } from '@/components/learn/DsaFlow';
 import { ngeGameSteps } from '@/components/learn/StackHashGames';
 import { boxStep, frame, label, row, stack } from '@/components/learn/boxSteps';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   { mood: 'talk', title: 'Who blocks my view?', text: <>People stand in a line, facing right. For each person: who is the first TALLER person in front of them? That person is their <b>next greater element</b>. If nobody is taller, the answer is −1.</> },
@@ -260,6 +261,8 @@ export function NextGreater({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="next-greater-element" />
 
       <Quiz
         onComplete={complete}

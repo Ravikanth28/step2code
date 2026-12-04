@@ -2,6 +2,7 @@ import { Callout, Quiz, Section, TryIt } from '@/components/learn/LessonKit';
 import { TeaRobot } from '@/components/learn/TeaRobot';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import type { LessonContentProps } from '../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 export function WhatIsProgram({ complete }: LessonContentProps) {
   return (
@@ -73,6 +74,8 @@ export function WhatIsProgram({ complete }: LessonContentProps) {
           </li>
         </ul>
       </Section>
+
+      <LessonPractice slug="what-is-a-program" />
 
       <Quiz
         onComplete={complete}

@@ -9,6 +9,7 @@ import { CheatSheet, Doubts, FillBlanks, MemBox, StoryMode, type StoryPanel } fr
 import { Robot } from '@/components/learn/Robot';
 import { FlashCards } from '@/components/learn/ExtraKit';
 import { AsciiExplorer, BitViewer, DATA_FLASH, IdCardDecoder, Odometer } from './extras/DataTypesExtra';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -379,6 +380,8 @@ export function DataTypes({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="data-types" />
 
       <Quiz
         onComplete={complete}

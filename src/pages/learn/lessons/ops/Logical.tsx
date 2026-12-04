@@ -8,6 +8,7 @@ import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import { mk, trace, type Env } from '@/lib/cexpr';
 import { useProgress } from '@/lib/progress';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const EQ_ENV: Env = { x: mk('int', 3) };
 const SC_ENV: Env = { x: mk('int', 0) };
@@ -537,6 +538,8 @@ export function Logical({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="relational-logical" />
 
       <Quiz
         onComplete={complete}

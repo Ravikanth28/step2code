@@ -4,7 +4,7 @@
  * expression statements (=, +=, ++ …), printf, scanf (with given input) and return.
  */
 import { formatPrintf, splitArgs, unescapeC, type CValue } from './cprintf';
-import { elemKey, evalC, fmtVal, lvalueKey, trace, type CType, type Env, type Val } from './cexpr';
+import { elemKey, evalC, fmtVal, LAZY_CALL, lvalueKey, setLazyCalls, trace, type CType, type Env, type Val } from './cexpr';
 import { scanOne, type ScanSpec } from './cscanf';
 
 export interface ArrayInfo {
@@ -196,7 +196,12 @@ function stripComment(line: string) {
 
 const show = (s: string) => s.replace(/\n/g, '\\n').replace(/\t/g, '\\t');
 
-export function runProgram(lines: string[], input = '', maxSteps = 700): ProgStep[] {
+/**
+ * opts.echo (default true): show what the user typed in the output, like a terminal does.
+ * Output checks (TopicPractice) turn it off, so only what the program itself printed is compared.
+ */
+export function runProgram(lines: string[], input = '', maxSteps = 700, opts: { echo?: boolean; lean?: boolean } = {}): ProgStep[] {
+  const echo = opts.echo !== false;
   const steps: ProgStep[] = [];
   let st: ProgState = { env: {}, strings: {}, garbage: [], order: [], arrays: {} };
   let out = '';
@@ -204,11 +209,18 @@ export function runProgram(lines: string[], input = '', maxSteps = 700): ProgSte
   const skipped = new Set<number>();
   const rounds: { line: number; iter: number }[] = [];
   const MAX_STEPS = maxSteps;
+  // lean: keep only the newest step (for run-and-check, which needs just the final output). Saves memory on long runs.
+  const lean = opts.lean === true;
+  let stepCount = 0;
   const charSizes: Record<string, number> = {}; // declared size of char text arrays, for sizeof
   const push = (line: number, note: string, kind: ProgStep['kind'], changed: string[] = [], loop?: ProgStep['loop']) => {
     if (calls.size && kind !== 'error') note = `${[...calls].join('; ')}. ${note}`;
     calls.clear();
-    steps.push({ line, note, state: clone(st), out, input: buf, changed, kind, skipped: [...skipped], loop, rounds: rounds.map((r) => ({ ...r })) });
+    stepCount++;
+    if (lean && steps.length) steps.length = 0;
+    // lean: no snapshots (only the final output is read), so skip the costly copies
+    if (lean) steps.push({ line, note, state: st, out, input: buf, changed, kind, skipped: [], loop, rounds: [] });
+    else steps.push({ line, note, state: clone(st), out, input: buf, changed, kind, skipped: [...skipped], loop, rounds: rounds.map((r) => ({ ...r })) });
   };
 
   // Function calls that were worked out before evaluating, e.g. "strlen(s) = 5". Added to the next note.
@@ -277,7 +289,7 @@ export function runProgram(lines: string[], input = '', maxSteps = 700): ProgSte
 
   // sizeof(…) and calls like strlen(s), strcmp(a, b), toupper(c) become plain values before evaluating.
   const pre = (src: string, withCalls = true) => {
-    let s = (withCalls ? resolveUserCalls(src) : stripUserCalls(src)).replace(/sizeof\s*\(\s*([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)*)\)/g, (all, name: string, sub: string) => {
+    let s = (withCalls ? (hasShortCircuit(src) ? deferUserCalls(src) : resolveUserCalls(src)) : stripUserCalls(src)).replace(/sizeof\s*\(\s*([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)*)\)/g, (all, name: string, sub: string) => {
       if (name in SIZEOF) return String(SIZEOF[name as CType]);
       const arr = st.arrays[name];
       if (arr) {
@@ -403,6 +415,42 @@ export function runProgram(lines: string[], input = '', maxSteps = 700): ProgSte
     }
     return s;
   }
+  // With && / || / ? : a call may have to be skipped, so it is not run now: it becomes a placeholder that
+  // the evaluator runs only if it gets there (see LAZY_CALL in cexpr.ts). Other expressions run their calls first.
+  const lazyCalls = new Map<string, { name: string; args: string }>();
+  let lazyCount = 0;
+  const hasShortCircuit = (src: string) => /&&|\|\||\?/.test(src.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, ''));
+  const lazyHook = {
+    run: (id: string, env: Env) => {
+      const c = lazyCalls.get(id);
+      if (!c) throw new Error('Internal error: a function call was lost.');
+      st.env = env; // the boxes as the expression has left them so far
+      let v: Val | null;
+      try {
+        v = callFunction(c.name, c.args.trim() ? splitArgs(c.args) : [], curLine);
+      } catch (e) {
+        throw Object.assign(e instanceof Error ? e : new Error(String(e)), { fromCall: true });
+      }
+      if (!v) throw Object.assign(new Error(`${c.name}() is a void function: it returns nothing, so it can't be used inside an expression.`), { fromCall: true });
+      return { value: v, env: st.env };
+    },
+    text: (id: string) => {
+      const c = lazyCalls.get(id);
+      return c ? `${c.name}(${c.args.trim()})` : id;
+    },
+  };
+  function deferUserCalls(src: string): string {
+    let s = src;
+    for (let guard = 0; guard < 50; guard++) {
+      const c = findUserCall(s);
+      if (!c) break;
+      const id = `${LAZY_CALL}${lazyCount++}`;
+      lazyCalls.set(id, { name: c.name, args: c.args });
+      s = s.slice(0, c.start) + id + s.slice(c.end);
+    }
+    if (s !== src) setLazyCalls(lazyHook);
+    return s;
+  }
   /** Same text with calls replaced by 0, for finding which box a statement writes to (without running anything). */
   function stripUserCalls(src: string): string {
     let s = src;
@@ -414,10 +462,23 @@ export function runProgram(lines: string[], input = '', maxSteps = 700): ProgSte
     return s;
   }
   /** Where a global really lives right now (a local with the same name hides it). */
-  const globalHome = (g: string): { env: Env; garbage: string[] } => {
+  // Globals live in main's boxes. When main declares a local with a global's name, the global is moved here
+  // so that other functions still see the global (C scope rules: main's local only hides it inside main).
+  const hiddenGlobals: { env: Env; garbage: string[]; arrays: Record<string, ArrayInfo> } = { env: {}, garbage: [], arrays: {} };
+  const hideGlobal = (name: string) => {
+    if (!globalNames.includes(name) || (st.frames?.length ?? 0) > 0 || st.order.includes(name)) return;
+    for (const k of keysOf(st.env, name)) {
+      hiddenGlobals.env[k] = st.env[k];
+      if (st.garbage.includes(k)) hiddenGlobals.garbage.push(k);
+    }
+    st.garbage = st.garbage.filter((k) => k !== name && !k.startsWith(name + '['));
+    if (st.arrays[name]) hiddenGlobals.arrays[name] = st.arrays[name];
+  };
+  const isHidden = (g: string) => keysOf(hiddenGlobals.env, g).length > 0;
+  const globalHome = (g: string): { env: Env; garbage: string[]; arrays?: Record<string, ArrayInfo> } => {
     if (!st.order.includes(g)) return st;
     for (let k = (st.frames?.length ?? 0) - 1; k >= 0; k--) if (!st.frames![k].order.includes(g)) return st.frames![k];
-    return st;
+    return isHidden(g) ? hiddenGlobals : st;
   };
   const keysOf = (env: Env, name: string) => Object.keys(env).filter((k) => k === name || k.startsWith(name + '['));
 
@@ -454,7 +515,8 @@ export function runProgram(lines: string[], input = '', maxSteps = 700): ProgSte
         env[k] = home.env[k];
         if (home.garbage.includes(k)) garbage.push(k);
       }
-      if (st.arrays[g]) arrays[g] = st.arrays[g];
+      const info = home.arrays?.[g] ?? st.arrays[g];
+      if (info) arrays[g] = info;
     }
     const order: string[] = [];
     const changed: string[] = [];
@@ -517,7 +579,7 @@ export function runProgram(lines: string[], input = '', maxSteps = 700): ProgSte
     const frames = st.frames!.slice(0, -1);
     for (const g of globalNames) {
       if (st.order.includes(g)) continue; // a local hid the global: nothing to copy
-      const home = !saved.order.includes(g) ? saved : [...frames].reverse().find((fr) => !fr.order.includes(g)) ?? saved;
+      const home = !saved.order.includes(g) ? saved : [...frames].reverse().find((fr) => !fr.order.includes(g)) ?? (isHidden(g) ? hiddenGlobals : saved);
       for (const k of keysOf(st.env, g)) {
         if (home.env[k]?.v !== st.env[k].v) back.push(k);
         home.env[k] = st.env[k];
@@ -541,6 +603,7 @@ export function runProgram(lines: string[], input = '', maxSteps = 700): ProgSte
   }
 
   function declareArray(type: CType, name: string, dimSrc: string[], init: string | undefined): { note: string; changed: string[] } {
+    hideGlobal(name);
     const isText = init !== undefined && init.startsWith('"');
     if (isText && type !== 'char') throw new Error(`Only a char array can hold text like ${init}.`);
     const list: (string | unknown[])[] | null = init === undefined ? null : isText ? charCodes(init) : parseInit(init);
@@ -648,6 +711,7 @@ export function runProgram(lines: string[], input = '', maxSteps = 700): ProgSte
             continue;
           }
           if (arr && type === 'char') {
+            hideGlobal(arr[1]);
             st.strings[arr[1]] = unescapeC(arr[2] ?? '');
             const declared = /\[\s*(\d+)\s*\]/.exec(p);
             charSizes[arr[1]] = declared ? Number(declared[1]) : st.strings[arr[1]].length + 1;
@@ -659,6 +723,7 @@ export function runProgram(lines: string[], input = '', maxSteps = 700): ProgSte
           const m = /^(\w+)\s*(?:=\s*(.+))?$/.exec(p);
           if (!m) throw new Error(`I can't read "${p}"`);
           const name = m[1];
+          hideGlobal(name);
           const skey = `${st.fn ?? 'main'}.${name}`;
           if (isStatic && staticStore[skey]) {
             st.env[name] = staticStore[skey];
@@ -782,7 +847,7 @@ export function runProgram(lines: string[], input = '', maxSteps = 700): ProgSte
           if (line.length > max - 1) line = line.slice(0, max - 1);
           buf = buf.slice(line.length);
           const changed = writeStr(target, line);
-          out += line.replace(/\n$/, '') + '\n';
+          if (echo) out += line.replace(/\n$/, '') + '\n';
           note =
             line === '\n'
               ? `fgets reads up to the Enter key, and the input starts with a leftover Enter from the previous scanf! So ${r.label} gets just "\\n" and the user never gets to type. Fix: remove the leftover with getchar() or scanf(" ") first.`
@@ -793,7 +858,7 @@ export function runProgram(lines: string[], input = '', maxSteps = 700): ProgSte
         buf = buf.slice(line.length);
         line = line.replace(/\n$/, '');
         const changed = writeStr(target, line);
-        out += line + '\n';
+        if (echo) out += line + '\n';
         push(i, `gets reads the whole line into ${r.label}: "${show(line)}". (gets never checks the array size, so it is unsafe and removed from modern C. Use fgets.)`, 'scan', changed);
         return;
       }
@@ -841,6 +906,10 @@ export function runProgram(lines: string[], input = '', maxSteps = 700): ProgSte
             got.push(`${strRef(tSrc)!.label} = "${m[0]}"${sp.endsWith('s') && /^[ \t]/.test(buf) ? ` (%s stops at the space, so "${buf.trim().split(/\s+/)[0]}" is left waiting in the input)` : ''}`);
             return;
           }
+          // a plain variable without & : real C writes to a garbage address and usually crashes
+          const bare = args[k]?.trim();
+          if (bare && /^[A-Za-z_]\w*$/.test(bare) && st.env[bare])
+            throw new Error(`scanf needs the address of ${bare}: write &${bare}. Without the &, scanf does not know where ${bare} is in memory, and a real program crashes.`);
           const target = tSrc && /\[/.test(tSrc) ? lvalueKey(pre(tSrc), st.env) : tSrc;
           const spec = (sp.replace('%lf', '%f') as ScanSpec) ?? '%d';
           const r = scanOne(spec, buf);
@@ -854,7 +923,7 @@ export function runProgram(lines: string[], input = '', maxSteps = 700): ProgSte
         });
         // Echo what the user typed, like a real terminal does.
         const typed = bufBefore.slice(0, bufBefore.length - buf.length).trim();
-        if (typed) out += typed + '\n';
+        if (typed && echo) out += typed + '\n';
         push(
           i,
           got.length
@@ -898,7 +967,25 @@ export function runProgram(lines: string[], input = '', maxSteps = 700): ProgSte
   // ------------------------------------------------------------------
   // Parse into blocks so if / else / switch can be followed.
   // ------------------------------------------------------------------
-  const clean = lines.map((l) => stripComment(l).trim());
+  // #define NAME value: later lines use value wherever NAME appears (not inside "…" or '…'), like the C preprocessor.
+  const macros: { re: RegExp; value: string }[] = [];
+  const applyMacros = (t: string) =>
+    macros.length === 0
+      ? t
+      : t
+          .split(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/)
+          .map((part, k) => (k % 2 === 1 ? part : macros.reduce((s, m) => s.replace(m.re, m.value), part)))
+          .join('');
+  const clean = lines.map((l) => {
+    const t = stripComment(l).trim();
+    const d = /^#\s*define\s+([A-Za-z_]\w*)(?!\()\s+(.+)$/.exec(t);
+    if (d) {
+      const value = applyMacros(d[2].trim());
+      macros.push({ re: new RegExp(`\\b${d[1]}\\b`, 'g'), value: /^-?[\w.]+$|^'.*'$|^".*"$/.test(value) ? value : `(${value})` });
+      return t;
+    }
+    return t.startsWith('#') ? t : applyMacros(t);
+  });
   const n = clean.length;
 
   const readParen = (t: string, from: number) => {
@@ -1114,7 +1201,7 @@ export function runProgram(lines: string[], input = '', maxSteps = 700): ProgSte
   type Signal = 'break' | 'continue' | 'end' | 'return' | undefined;
 
   const tooLong = (line: number) => {
-    if (steps.length < MAX_STEPS) return false;
+    if (stepCount < MAX_STEPS) return false;
     push(line, 'Stopped: the program ran for too long. This looks like an INFINITE LOOP: the condition never becomes false.', 'error');
     return true;
   };

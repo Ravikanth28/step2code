@@ -73,7 +73,7 @@ export function MyProgramsPage() {
   return (
     <div className="stack mp">
       <PageHeader
-        crumbs={['You', 'My programs']}
+        crumbs={['My programs']}
         title="My programs"
         description="Every C program you wrote: in the playground, the ones you saved, and your code from Problems. Open, continue or download any of them."
         actions={
@@ -92,7 +92,7 @@ export function MyProgramsPage() {
       <div className="mp-top">
         <label className="adm-search mp-search">
           <Search />
-          <input placeholder="Search by name or code (e.g. scanf, for)" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search your programs" />
+          <input id="programs-search" name="q" type="search" placeholder="Search by name or code (e.g. scanf, for)" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search your programs" />
         </label>
         <span className="mp-counts">
           <b>{programs.length}</b> saved · <b>{PRACTICE.filter((m) => practice[m.slug]?.code).length}</b> from Problems

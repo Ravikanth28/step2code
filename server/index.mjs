@@ -285,24 +285,75 @@ function limited(req) {
   return list.length > 15;
 }
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// account lockout: 5 wrong passwords for one email (any IP) lock that email for 15 minutes.
+// Keyed by the typed email, so the answer is the same whether or not the account exists.
+const LOCK_TRIES = 5;
+const LOCK_MS = 15 * 60_000;
+const fails = new Map();
+const lockKey = (role, email) => `${role}:${email}`;
+/** Minutes left on a lock, or 0. */
+function lockedFor(key) {
+  const now = Date.now();
+  const list = (fails.get(key) ?? []).filter((t) => now - t < LOCK_MS);
+  if (list.length) fails.set(key, list);
+  else fails.delete(key);
+  return list.length >= LOCK_TRIES ? Math.max(1, Math.ceil((list[0] + LOCK_MS - now) / 60_000)) : 0;
+}
+function noteFail(key) {
+  fails.set(key, [...(fails.get(key) ?? []), Date.now()].slice(-LOCK_TRIES));
+  if (fails.size > 20000) for (const k of fails.keys()) if (!lockedFor(k)) fails.delete(k);
+}
+
+// Same rules as src/lib/validate.ts (the forms check first; these are the real checks).
+const EMAIL = /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/;
+const emailOk = (e) => EMAIL.test(e) && !/\.\.|^\.|\.@|@-|-\./.test(e);
 const clean = (s, max = 80) => String(s ?? '').trim().slice(0, max);
+
+/** What is wrong with a new password, or null. Same rule for sign-up, reset, profile and admin resets (not for logging in). */
+function passwordProblem(pw, label = 'The password') {
+  if (pw.length < 8) return `${label} is too short: it needs at least 8 characters.`;
+  if (pw.length > 20) return `${label} is too long: use at most 20 characters.`;
+  if (!pw.trim()) return `${label} cannot be only spaces.`;
+  if (!/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return `${label} needs at least one letter and one number.`;
+  return null;
+}
+
+/** What is wrong with a person's name, or null: only letters, spaces, dots, hyphens and apostrophes, at least 2 letters. */
+function nameProblem(name) {
+  if (!name) return 'Please enter your full name.';
+  if (/\d/.test(name)) return 'The name cannot have numbers.';
+  if (!/^[\p{L}\p{M} .'-]+$/u.test(name)) return "The name can only have letters, spaces, dots ( . ), hyphens ( - ) and apostrophes ( ' ).";
+  if ((name.match(/\p{L}/gu) ?? []).length < 2) return 'Please enter your full name (at least 2 letters).';
+  if (name.length > 60) return 'The name is too long: use at most 60 characters.';
+  return null;
+}
 
 /** Checks and tidies the fields of a new account. Throws a message the user can read. */
 function accountFields(b, { needPassword = true } = {}) {
   const f = { name: clean(b.name), email: clean(b.email, 120).toLowerCase(), college: clean(b.college, 120), year: clean(b.year, 4), department: clean(b.department, 40) };
-  if (f.name.length < 2) throw pubErr(400, 'Please enter the full name.');
-  if (!EMAIL.test(f.email)) throw pubErr(400, 'Please enter a valid email address.');
+  f.name = f.name.replace(/\s+/g, ' ');
+  const nameErr = nameProblem(f.name);
+  if (nameErr) throw pubErr(400, nameErr);
+  if (!emailOk(f.email)) throw pubErr(400, 'Please enter a valid email address, like name@gmail.com.');
   if (needPassword) {
     const pw = String(b.password ?? '');
-    if (pw.length < 8 || pw.length > 72) throw pubErr(400, 'The password needs 8 to 72 characters.');
+    const pwErr = passwordProblem(pw);
+    if (pwErr) throw pubErr(400, pwErr);
     f.password = pw;
   }
   return f;
 }
-const SUMMARY_KEYS = ['xp', 'lessons', 'problems', 'logic', 'debug', 'streak'];
-/** Only known numbers, in a sane range. */
-const cleanSummary = (s) => Object.fromEntries(SUMMARY_KEYS.map((k) => [k, Math.min(1_000_000, Math.max(0, Math.round(Number(s?.[k]) || 0)))]));
+const SUMMARY_KEYS = ['xp', 'lessons', 'problems', 'logic', 'debug', 'streak', 'quizAnswered', 'quizWrong', 'module'];
+const num = (v, max) => Math.min(max, Math.max(0, Math.round(Number(v) || 0)));
+/** The short progress summary the admin sees (Students and Class insights): only known keys, numbers in a sane range. */
+const cleanSummary = (s) => {
+  const out = Object.fromEntries(SUMMARY_KEYS.map((k) => [k, num(s?.[k], 1_000_000)]));
+  // quiz mistakes still to fix, by module number ("1".."40")
+  const fix = {};
+  if (s?.fix && typeof s.fix === 'object') for (const [k, v] of Object.entries(s.fix).slice(0, 40)) if (/^\d{1,2}$/.test(k) && num(v, 1000) > 0) fix[k] = num(v, 1000);
+  out.fix = fix;
+  return out;
+};
 
 // ---------------------------------------------------------------------------
 // API
@@ -351,12 +402,24 @@ async function api(req, res, url) {
     if (limited(req)) return fail(res, 429, 'Too many tries. Wait a minute and try again.');
     const b = await readBody(req);
     const r = b.role === 'admin' ? 'admin' : 'student';
-    const user = await store.login({ role: r, email: clean(b.email, 120).toLowerCase(), password: String(b.password ?? '') });
+    const email = clean(b.email, 120).toLowerCase();
+    const key = lockKey(r, email);
+    const wait = lockedFor(key);
+    if (wait) {
+      audit(req, 'login.locked', { role: r, email });
+      return fail(res, 429, `Too many wrong passwords for this account. Try again in ${wait} minute${wait === 1 ? '' : 's'}, or reset your password.`);
+    }
+    const user = await store.login({ role: r, email, password: String(b.password ?? '') });
     const demoOff = user?.demo && !(await demoAllowed(r));
     if (!user || demoOff) {
-      audit(req, 'login.fail', { role: r, email: clean(b.email, 120).toLowerCase() });
-      return fail(res, 401, r === 'admin' ? 'Wrong admin email or password.' : 'Wrong email or password.');
+      noteFail(key);
+      audit(req, 'login.fail', { role: r, email });
+      const left = LOCK_TRIES - (fails.get(key)?.length ?? 0);
+      const base = r === 'admin' ? 'Wrong admin email or password.' : 'Wrong email or password.';
+      if (left <= 0) return fail(res, 429, `${base} This account is now locked for 15 minutes. Try again later, or reset your password.`);
+      return fail(res, 401, left <= 2 ? `${base} ${left} ${left === 1 ? 'try' : 'tries'} left before this account is locked for 15 minutes.` : base);
     }
+    fails.delete(key);
     audit(req, 'login.ok', { user });
     await store.touch(user.id);
     startSession(res, req, user);
@@ -382,20 +445,20 @@ async function api(req, res, url) {
     return send(res, 200, { user: publicUser(user) });
   }
 
-  // ----- forgot password: Supabase emails a link that comes back to /reset-password
+  // ----- forgot password: no email is sent. The request goes to the admin, who sets a new password
+  // (Admin → Students → Password help) and emails it to the student personally.
   if (path === '/api/auth/forgot' && method === 'POST') {
     if (limited(req)) return fail(res, 429, 'Too many tries. Wait a minute and try again.');
     const b = await readBody(req);
     const email = clean(b.email, 120).toLowerCase();
-    if (!EMAIL.test(email)) return fail(res, 400, 'Please enter a valid email address.');
-    const origin = PUBLIC_URL || `${req.headers['x-forwarded-proto'] ?? 'http'}://${req.headers.host}`;
-    try {
-      await store.sendReset(email, `${origin}/reset-password`);
-    } catch (e) {
-      if (e.public) throw e;
-      recordError('server', `password reset email failed: ${e.message}`, { path });
+    if (!emailOk(email)) return fail(res, 400, 'Please enter a valid email address, like name@gmail.com.');
+    const student = await store.findStudentByEmail(email);
+    if (student && !student.demo) {
+      await store.addPasswordRequest(student.id, email);
+      audit(req, 'password.help_request', { role: 'visitor', email, target: email });
+    } else {
+      audit(req, 'password.help_request_unknown', { role: 'visitor', email, details: { reason: student ? 'demo account' : 'no student with this email' } });
     }
-    audit(req, 'password.reset_request', { role: 'visitor', email });
     // the same answer whether or not the email exists, so nobody can test which emails have accounts
     return send(res, 200, { ok: true });
   }
@@ -403,8 +466,10 @@ async function api(req, res, url) {
     if (limited(req)) return fail(res, 429, 'Too many tries. Wait a minute and try again.');
     const b = await readBody(req);
     const password = String(b.password ?? '');
-    if (password.length < 8 || password.length > 72) return fail(res, 400, 'The password needs 8 to 72 characters.');
+    const pwErr = passwordProblem(password);
+    if (pwErr) return fail(res, 400, pwErr);
     const user = await store.resetWithToken(String(b.accessToken ?? ''), password);
+    if (user?.email) fails.delete(lockKey(user.role, String(user.email).toLowerCase()));
     audit(req, 'password.reset', { user });
     return send(res, 200, { ok: true, role: user?.role ?? 'student' });
   }
@@ -425,7 +490,8 @@ async function api(req, res, url) {
 
   if (path === '/api/auth/me' && method === 'GET') {
     const u = await sessionUser(req, role);
-    if (!u) return fail(res, 401, 'Not signed in.');
+    // not signed in is a normal answer, not an error (a 401 here would put a red line in every visitor's console)
+    if (!u) return send(res, 200, { user: null });
     const resetAt = u.role === 'student' ? resetAtOf((await store.getProgress(u.id))?.blob) : 0;
     return send(res, 200, { user: { ...publicUser(u), stepUnlock: stepUnlockFor(u, await store.getSettings()), resetAt }, settings: await publicSettings() });
   }
@@ -444,6 +510,42 @@ async function api(req, res, url) {
       if (serverReset > resetAtOf(b.blob)) return send(res, 409, { error: 'Your progress was reset by your teacher.', resetAt: serverReset });
       await store.putProgress(u.id, b.blob, cleanSummary(b.summary));
       await store.touch(u.id);
+      return send(res, 200, { ok: true });
+    }
+
+    // ----- the student's own profile: name, college, department and year (email and plan are not theirs to change here)
+    if (path === '/api/me/profile' && method === 'PUT') {
+      if (limited(req)) return fail(res, 429, 'Too many tries. Wait a minute and try again.');
+      if (u.demo) return fail(res, 400, 'The demo account cannot be changed. Create your own free account to save your details.');
+      const b = await readBody(req);
+      const f = { name: clean(b.name).replace(/\s+/g, ' '), college: clean(b.college, 120), department: clean(b.department, 40), year: clean(b.year, 4) };
+      const nameErr = nameProblem(f.name);
+      if (nameErr) return fail(res, 400, nameErr);
+      if (f.year && !/^[1-5]$/.test(f.year)) return fail(res, 400, 'Choose your year of study.');
+      const user = await store.updateProfile(u.id, f);
+      audit(req, 'profile.update', { user: u, details: { college: f.college, department: f.department, year: f.year } });
+      return send(res, 200, { user: publicUser({ ...u, ...user }) });
+    }
+    if (path === '/api/me/password' && method === 'POST') {
+      if (limited(req)) return fail(res, 429, 'Too many tries. Wait a minute and try again.');
+      if (u.demo) return fail(res, 400, 'The demo account password cannot be changed.');
+      const b = await readBody(req);
+      const current = String(b.current ?? '');
+      const next = String(b.password ?? '');
+      const key = lockKey('student', String(u.email).toLowerCase());
+      const wait = lockedFor(key);
+      if (wait) return fail(res, 429, `Too many wrong passwords. Try again in ${wait} minute${wait === 1 ? '' : 's'}.`);
+      const ok = await store.login({ role: 'student', email: u.email, password: current }).catch(() => null);
+      if (!ok || ok.id !== u.id) {
+        noteFail(key);
+        return fail(res, 400, 'Your current password is not correct.');
+      }
+      const pwErr = passwordProblem(next, 'The new password');
+      if (pwErr) return fail(res, 400, pwErr);
+      if (next === current) return fail(res, 400, 'The new password must be different from the current one.');
+      await store.setPassword(u.id, next);
+      fails.delete(key);
+      audit(req, 'password.change', { user: u });
       return send(res, 200, { ok: true });
     }
 
@@ -716,6 +818,21 @@ async function api(req, res, url) {
       return res.end(body);
     }
 
+    // ---- "forgot password" requests from students
+    if (path === '/api/admin/password-requests' && method === 'GET') {
+      const r = await store.listPasswordRequests();
+      const rows = Array.isArray(r) ? r : r.rows;
+      return send(res, 200, { requests: rows.map((x) => ({ id: x.id, at: x.at, student: publicUser(x.student) })), missing: !Array.isArray(r) && !!r.missing });
+    }
+    if (path === '/api/admin/password-requests/dismiss' && method === 'POST') {
+      const b = await readBody(req);
+      const s2 = await store.getUser(String(b.userId ?? ''));
+      if (!s2 || s2.role !== 'student') return fail(res, 404, 'Student not found.');
+      const n = await store.closePasswordRequests(s2.id, { status: 'dismissed', by: a.email });
+      audit(req, 'password.help_dismiss', { user: a, target: s2.email });
+      return send(res, 200, { ok: true, closed: n });
+    }
+
     // ---- student CRUD
     if (path === '/api/admin/students' && method === 'POST') {
       const b = await readBody(req);
@@ -734,10 +851,13 @@ async function api(req, res, url) {
       if (m[2] && method === 'POST') {
         const b = await readBody(req);
         const pw = String(b.password ?? '');
-        if (pw.length < 8 || pw.length > 72) return fail(res, 400, 'The new password needs 8 to 72 characters.');
+        const pwErr = passwordProblem(pw, 'The new password');
+        if (pwErr) return fail(res, 400, pwErr);
         if (s.demo) return fail(res, 400, 'The demo account password cannot be changed.');
         await store.setPassword(s.id, pw);
-        audit(req, 'student.password_reset', { user: a, target: s.email });
+        const closed = await store.closePasswordRequests(s.id, { status: 'done', by: a.email }).catch(() => 0);
+        fails.delete(lockKey('student', String(s.email).toLowerCase())); // a locked-out student can log in with the new password at once
+        audit(req, 'student.password_reset', { user: a, target: s.email, details: closed ? { helpRequest: 'done' } : {} });
         return send(res, 200, { ok: true });
       }
       if (m[2]) return fail(res, 404, 'Not found.');
@@ -822,6 +942,22 @@ async function mayDownload(req, need) {
   return !!u && PLAN_RANK[effectivePlan(u)] >= PLAN_RANK[need];
 }
 
+// The page addresses the app knows (the same shapes as the routes in src/App.tsx; ":" = any one part).
+// Anything else still gets the app (so it can show its "Page not found" screen) but with status 404,
+// so search engines and link checkers see a real 404. Keep this list in step with App.tsx.
+const ROUTES = [
+  '/', '/login', '/register', '/register/student', '/register/admin', '/forgot-password', '/reset-password',
+  '/privacy', '/terms', '/refund', '/shipping', '/contact', '/learn', '/learn/:',
+  '/app', '/app/learn', '/app/learn/skip/:', '/app/learn/review/:', '/app/learn/:',
+  '/app/logic', '/app/logic/daily', '/app/logic/:',
+  '/app/problems', '/app/problems/learn/:', '/app/problems/practice/:', '/app/problems/:',
+  '/app/debug', '/app/debug/learn/:', '/app/debug/zoo', '/app/debug/zoo/:', '/app/debug/:',
+  '/app/progress', '/app/profile', '/app/pricing', '/app/checkout/:', '/app/playground', '/app/playground/python', '/app/programs', '/app/teacher',
+  '/admin', '/admin/students', '/admin/insights', '/admin/pricing', '/admin/payments', '/admin/audit', '/admin/system',
+];
+const ROUTE_RE = new RegExp(`^(?:${ROUTES.map((r) => r.replace(/:/g, '[^/]+')).join('|')})/?$`);
+const knownPage = (pathname) => ROUTE_RE.test(pathname);
+
 async function serveStatic(req, res, url) {
   if (!existsSync(DIST)) {
     res.writeHead(404, { 'Content-Type': 'text/plain' });
@@ -834,7 +970,16 @@ async function serveStatic(req, res, url) {
   }
   // a folder with a saved page (the free lessons, prerendered at build time for search engines) gets that page
   if (existsSync(file) && statSync(file).isDirectory() && existsSync(join(file, 'index.html'))) file = join(file, 'index.html');
-  if (!existsSync(file) || statSync(file).isDirectory()) file = join(DIST, 'index.html');
+  let status = 200;
+  if (!existsSync(file) || statSync(file).isDirectory()) {
+    // a missing file (an old /assets/… script, /favicon.png …) is a plain 404, never the HTML page
+    if (extname(url.pathname)) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('Not found');
+    }
+    if (!knownPage(url.pathname)) status = 404;
+    file = join(DIST, 'index.html');
+  }
   const rel = file.slice(DIST.length + 1).split('\\').join('/');
   if (rel === 'content-gates.json') {
     res.writeHead(404);
@@ -847,13 +992,31 @@ async function serveStatic(req, res, url) {
       return res.end(`This lesson is part of the ${need === 'premium' ? 'Premium' : 'Basic'} plan.`);
     }
   }
-  res.writeHead(200, {
+  res.writeHead(status, {
     'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
     // paid files are never stored by shared caches (CDNs); free files are cached for a year
     'Cache-Control': need ? 'private, no-store' : file.startsWith(join(DIST, 'assets')) ? 'public, max-age=31536000, immutable' : 'no-cache',
   });
   createReadStream(file).pipe(res);
 }
+
+// Content Security Policy: only this site's own scripts run (no inline scripts), plus the Python runner
+// (Pyodide) from jsdelivr, which needs WebAssembly. Inline style="" is allowed: the prerendered lesson
+// pages and the animations use it. Nothing may frame the site, and forms post only to this site.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "connect-src 'self' https://cdn.jsdelivr.net",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  ...(PROD ? ['upgrade-insecure-requests'] : []),
+].join('; ');
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://local');
@@ -865,6 +1028,7 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
   if (PROD) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  res.setHeader('Content-Security-Policy', CSP);
   try {
     if (url.pathname.startsWith('/api/')) {
       // only same-origin JSON writes (blocks simple cross-site form posts)

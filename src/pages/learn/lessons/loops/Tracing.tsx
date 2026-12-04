@@ -6,6 +6,7 @@ import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import { TraceQuiz, TraceTable } from '@/components/learn/TraceTable';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -214,6 +215,8 @@ export function Tracing({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="tracing-loops" />
 
       <Quiz
         onComplete={complete}

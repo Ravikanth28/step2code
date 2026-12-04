@@ -5,6 +5,7 @@ import { Callout, Quiz, Section, Terminal, TryIt } from '@/components/learn/Less
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import { useProgress } from '@/lib/progress';
 import type { LessonContentProps } from '../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 export function HowComputerWorks({ complete }: LessonContentProps) {
   return (
@@ -64,6 +65,8 @@ export function HowComputerWorks({ complete }: LessonContentProps) {
           line number. These are called <strong>compile-time errors</strong>, and they are the easiest kind to fix.
         </Callout>
       </Section>
+
+      <LessonPractice slug="how-a-computer-works" />
 
       <Quiz
         onComplete={complete}

@@ -5,6 +5,7 @@ import { CaseScene, PalinScene } from '@/components/learn/StringScenes';
 import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import { TraceTable } from '@/components/learn/TraceTable';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -277,6 +278,8 @@ export function StringPrograms({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="string-programs" />
 
       <Quiz
         onComplete={complete}

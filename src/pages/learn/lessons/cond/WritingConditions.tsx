@@ -11,6 +11,7 @@ import { mk, type Env } from '@/lib/cexpr';
 import { useProgress } from '@/lib/progress';
 import { shuffle } from '@/lib/utils';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const TABLE_ENV: Env = { marks: mk('int', 72), age: mk('int', 19) };
 const TRUTHY_ENV: Env = { lives: mk('int', 3), coins: mk('int', 0) };
@@ -417,6 +418,8 @@ export function WritingConditions({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="writing-conditions" />
 
       <Quiz
         onComplete={complete}

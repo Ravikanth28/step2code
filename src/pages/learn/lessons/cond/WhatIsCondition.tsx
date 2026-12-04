@@ -10,6 +10,7 @@ import { CodeBlock } from '@/components/ui/CodeBlock';
 import { useProgress } from '@/lib/progress';
 import { shuffle } from '@/lib/utils';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -407,6 +408,8 @@ export function WhatIsCondition({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="what-is-a-condition" />
 
       <Quiz
         onComplete={complete}

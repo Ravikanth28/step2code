@@ -10,6 +10,7 @@ import { mk, type Env } from '@/lib/cexpr';
 import { useProgress } from '@/lib/progress';
 import { shuffle } from '@/lib/utils';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const TERNARY_ENV: Env = { a: mk('int', 12), b: mk('int', 30), marks: mk('int', 55), max: mk('int', 0) };
 
@@ -452,6 +453,8 @@ export function SwitchCase({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="switch-case" />
 
       <Quiz
         onComplete={complete}

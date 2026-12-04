@@ -12,6 +12,7 @@ import { mergeGameSteps } from '@/components/learn/ListGames';
 import { chain, cool, listStep, setNode } from '@/components/learn/listSteps';
 import type { LNode, LPtr } from '@/components/learn/MemScene';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 // ---------------------------------------------------------------------------
 // Part 2: watch it
@@ -338,6 +339,8 @@ export function MergeLists({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="merge-sorted-lists" />
 
       <Quiz
         onComplete={complete}

@@ -5,6 +5,7 @@ import { StrBoxes, WalkStrScene } from '@/components/learn/StringScenes';
 import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import { TraceQuiz, TraceTable } from '@/components/learn/TraceTable';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -253,6 +254,8 @@ export function TracingStrings({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="tracing-strings" />
 
       <Quiz
         onComplete={complete}

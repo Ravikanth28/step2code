@@ -7,6 +7,7 @@ import { api, daysLeft, fmtDate, PLAN_NAME, type Plan, type User } from '@/lib/a
 import { useStudent } from '@/lib/session';
 import { UpiPay, type PayRequest } from '@/components/pay/UpiPay';
 import { PayNotice } from '@/components/pay/PayNotice';
+import { BASIC_MODULES_TEXT, PREMIUM_MODULES_TEXT } from '@/lib/access';
 
 const PLANS = [
   {
@@ -21,14 +22,14 @@ const PLANS = [
     icon: Sparkles,
     name: 'Basic',
     tag: 'Learn C properly',
-    items: ['All 9 C course modules, every lesson', 'All Problems: worked examples + 20 practice', 'Animated lessons, trace tables, code labs', 'Progress saved to your account'],
+    items: [`${BASIC_MODULES_TEXT}, every lesson`, 'All Problems: worked examples + 20 practice', 'Animated lessons, trace tables, code labs', 'Progress saved to your account'],
   },
   {
     id: 'premium' as Plan,
     icon: Crown,
     name: 'Premium',
     tag: 'Get placement ready',
-    items: ['Everything in Basic', 'Module 10+: advanced DSA (linked lists, stacks, hashing, trees)', 'Logic gym: every track', 'Bug Hunt: 25-bug zoo + 4 practice tracks', 'Interview mode: output, Automata Fix, mock tests'],
+    items: ['Everything in Basic', `${PREMIUM_MODULES_TEXT}: advanced DSA (linked lists, stacks, hashing, trees)`, 'Logic gym: every track', 'Bug Hunt: 25-bug zoo + 4 practice tracks', 'Interview mode: output, Automata Fix, mock tests'],
   },
 ];
 const RANK: Record<Plan, number> = { free: 0, basic: 1, premium: 2 };
@@ -73,7 +74,7 @@ export function PricingPage() {
   };
   return (
     <div className="stack">
-      <PageHeader crumbs={['You', 'Plans']} title="Choose your plan" description={`One payment unlocks your plan for ${months} months. No auto-renew: you decide when to renew.`} />
+      <PageHeader crumbs={['Plans']} title="Choose your plan" description={`One payment unlocks your plan for ${months} months. No auto-renew: you decide when to renew.`} />
       <PayNotice />
       {!settings.paywall && (
         <div className="adm-note">
@@ -226,7 +227,7 @@ export function CheckoutPage() {
   return (
     <div className="stack">
       <PageHeader
-        crumbs={['You', 'Plans', 'Checkout']}
+        crumbs={['Plans', 'Checkout']}
         title="Checkout"
         actions={
           <Link to="/app/pricing" className="btn btn-ghost btn-sm">

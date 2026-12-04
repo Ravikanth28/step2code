@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { pendingCount, useQuizState } from '@/lib/quizStore';
 import { StepTag } from '@/components/unlock/StepLock';
 import { moduleFinished, useStepOn, useUnlock } from '@/lib/unlock';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { BookOpen, Check, ChevronDown, ChevronRight, Clock, Lock, PlayCircle, RotateCcw } from 'lucide-react';
-import { ProgressBar } from '@/components/ui/Card';
+import { Breadcrumbs, ProgressBar } from '@/components/ui/Card';
 import { Robot } from '@/components/learn/Robot';
 import { allLessons, course } from '@/data/course';
 import { useProgress } from '@/lib/progress';
@@ -20,7 +20,15 @@ export function CoursePage() {
   const nextLesson = allLessons.find((l) => !isDone(`lesson-${l.slug}`));
   const totalMinutes = allLessons.reduce((s, l) => s + l.minutes, 0);
   // Only the module you are working on starts open; the rest stay collapsed.
-  const [open, setOpen] = useState<Set<string>>(() => new Set([nextLesson?.module.id ?? course[0].id]));
+  // A breadcrumb "Module N" links here with ?module=N: open that module too and scroll to it.
+  const [params] = useSearchParams();
+  const asked = course.find((m) => String(m.number) === params.get('module'));
+  const [open, setOpen] = useState<Set<string>>(() => new Set([nextLesson?.module.id ?? course[0].id, ...(asked ? [asked.id] : [])]));
+  useEffect(() => {
+    if (!asked) return;
+    setOpen((s) => new Set([...s, asked.id]));
+    requestAnimationFrame(() => document.getElementById(`mod-${asked.id}`)?.closest('.module')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }, [asked]);
   const toggle = (id: string) =>
     setOpen((s) => {
       const n = new Set(s);
@@ -31,6 +39,7 @@ export function CoursePage() {
 
   return (
     <div className="stack">
+      <Breadcrumbs crumbs={['C course']} />
       <div className="course-hero">
         <div>
           <span className="overline" style={{ color: 'var(--brand-200)' }}>

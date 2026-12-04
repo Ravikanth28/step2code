@@ -153,15 +153,29 @@ function runQuick(lines: string[], input: string): Result {
 }
 
 /** Beginners' most common slip: a statement without ";" at the end. Returns the 1-based line, or null. */
-function missingSemicolon(lines: string[]): number | null {
+export function missingSemicolon(lines: string[]): number | null {
   let depth = 0;
+  // ( ) still open from earlier lines, and the line where that statement began
+  let parens = 0;
+  let head = '';
   for (let i = 0; i < lines.length; i++) {
-    const t = lines[i].replace(/\/\*.*?\*\//g, '').replace(/\/\/.*$/, '').trim();
+    // strings and chars are blanked so a ";" or "(" inside them does not count
+    const t = lines[i]
+      .replace(/"(?:[^"\\]|\\.)*"/g, '""')
+      .replace(/'(?:[^'\\]|\\.)*'/g, "''")
+      .replace(/\/\*.*?\*\//g, '')
+      .replace(/\/\/.*$/, '')
+      .trim();
     if (!t || t.startsWith('#') || t.startsWith('/*') || t.startsWith('*')) continue;
-    if (depth > 0 && !/[;{}:,]$/.test(t) && !/^(if|else|for|while|do|switch)\b/.test(t) && !/\)$/.test(t) && !/^(case|default)\b/.test(t)) {
+    if (parens <= 0) head = t;
+    parens = Math.max(0, parens + (t.match(/\(/g) ?? []).length - (t.match(/\)/g) ?? []).length);
+    // the start of the statement, without a "}" in front (as in "} else if (…)")
+    const start = head.replace(/^\}\s*/, '');
+    const control = /^(if|else|for|while|do|switch)\b/.test(start) && !/^\}?\s*while\b.*\)$/.test(head.startsWith('}') ? head : '');
+    if (depth > 0 && parens === 0 && !/[;{}:,]$/.test(t) && !control && !/^(case|default)\b/.test(start)) {
       // a declaration or a call that simply ends: the next line starts a new statement
       const next = lines.slice(i + 1).find((l) => l.trim())?.trim() ?? '';
-      if (!/^[+\-*/%&|?:.=<>]/.test(next)) return i + 1;
+      if (!/^[+\-*/%&|?:.=<>{]/.test(next)) return i + 1;
     }
     depth += (t.match(/\{/g) ?? []).length - (t.match(/\}/g) ?? []).length;
   }
@@ -348,7 +362,7 @@ export function CPlaygroundPage() {
   return (
     <div className="stack cpg">
       <PageHeader
-        crumbs={['Tools', 'C playground']}
+        crumbs={['C playground']}
         title="C playground"
         description="Write your own C program and run it. Press Run to see the output, or Run step by step to watch every line light up and every variable box change."
       />
@@ -379,12 +393,12 @@ export function CPlaygroundPage() {
                   saveName();
                 }}
               >
-                <input autoFocus value={renaming} maxLength={40} onChange={(e) => setRenaming(e.target.value)} onBlur={saveName} onKeyDown={(e) => e.key === 'Escape' && setRenaming(null)} aria-label="Program name" />
+                <input id="cpg-rename" name="programName" autoFocus value={renaming} maxLength={40} onChange={(e) => setRenaming(e.target.value)} onBlur={saveName} onKeyDown={(e) => e.key === 'Escape' && setRenaming(null)} aria-label="Program name" />
               </form>
             ) : (
               <label className="cpg-pick" title="Your saved programs">
                 <FileCode2 />
-                <select value={prog.id} onChange={(e) => open(e.target.value)} aria-label="Open one of your programs">
+                <select id="cpg-open" name="program" value={prog.id} onChange={(e) => open(e.target.value)} aria-label="Open one of your programs">
                   {sorted.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
@@ -442,6 +456,8 @@ export function CPlaygroundPage() {
               <textarea
                 ref={ta}
                 className="cpg-text"
+                id="cpg-code"
+                name="code"
                 value={code}
                 spellCheck={false}
                 autoCapitalize="off"
@@ -505,7 +521,7 @@ export function CPlaygroundPage() {
             <label htmlFor="cpg-in">
               <Keyboard /> Input <small>(what the user types for scanf)</small>
             </label>
-            <textarea id="cpg-in" className="cpg-in" value={input} onChange={(e) => setInput(e.target.value)} placeholder={usesInput ? 'Example: 78 85 92' : 'Your program does not read input.'} rows={2} spellCheck={false} />
+            <textarea id="cpg-in" name="input" className="cpg-in" value={input} onChange={(e) => setInput(e.target.value)} placeholder={usesInput ? 'Example: 78 85 92' : 'Your program does not read input.'} rows={2} spellCheck={false} />
           </section>
 
           <section className={`cpg-out ${result ? (ok ? 'ok' : 'bad') : ''}`} aria-live="polite">
@@ -533,7 +549,13 @@ export function CPlaygroundPage() {
               <div className="cpg-error">
                 <Robot mood="sad" size={40} />
                 <div>
-                  <b>{result.errorLine ? `Problem near line ${result.errorLine}` : 'Your program stopped'}</b>
+                  <b>
+                    {/INFINITE LOOP|too many steps|ran for too long/i.test(result.error)
+                      ? `Time limit reached: stopped${result.errorLine ? ` near line ${result.errorLine}` : ''}`
+                      : result.errorLine
+                        ? `Problem near line ${result.errorLine}`
+                        : 'Your program stopped'}
+                  </b>
                   <p>{result.error}</p>
                   <button className="btn btn-ghost btn-sm" onClick={stepThrough}>
                     <Eye /> Watch it step by step to find the problem

@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { CalendarClock, KeyRound, Lock, RotateCcw, Pencil, Plus, RefreshCw, Search, Trash2, TriangleAlert, UserPlus, X } from 'lucide-react';
 import { PageHeader } from '@/components/ui/Card';
 import { api, daysLeft, fmtDate, initials, PLAN_NAME, type Plan, type User } from '@/lib/api';
+import { makePassword, PasswordHelp } from './PasswordHelp';
 
 type UnlockMode = 'default' | 'open' | 'steps';
 type Student = User & { lastActive: number; summary: Partial<Record<'xp' | 'lessons' | 'problems' | 'logic' | 'debug' | 'streak', number>>; unlockMode?: UnlockMode };
@@ -54,12 +56,7 @@ const ago = (t: number) => {
   return `${Math.floor(s / 86400)} d ago`;
 };
 const soon = (s: Student) => s.plan !== 'free' && daysLeft(s.planExpiresAt) <= 7;
-const makePassword = () => {
-  const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const a = new Uint32Array(10);
-  crypto.getRandomValues(a);
-  return Array.from(a, (n) => chars[n % chars.length]).join('');
-};
+
 
 function PlanCell({ s }: { s: Student }) {
   if (s.planExpired)
@@ -184,20 +181,20 @@ function StudentPanel({ student, onClose, onSaved }: { student: Student | null; 
             <legend>Details</legend>
             <label className="field">
               Full name
-              <input className="input" value={f.name} onChange={(e) => set('name')(e.target.value)} required />
+              <input className="input" id="stu-name" name="name" value={f.name} onChange={(e) => set('name')(e.target.value)} required />
             </label>
             <label className="field">
               Email
-              <input className="input" type="email" value={f.email} onChange={(e) => set('email')(e.target.value)} required disabled={student?.demo} />
+              <input className="input" id="stu-email" name="email" type="email" value={f.email} onChange={(e) => set('email')(e.target.value)} required disabled={student?.demo} />
             </label>
             <label className="field">
               College
-              <input className="input" value={f.college} onChange={(e) => set('college')(e.target.value)} />
+              <input className="input" id="stu-college" name="college" value={f.college} onChange={(e) => set('college')(e.target.value)} />
             </label>
             <div className="auth-two">
               <label className="field">
                 Department
-                <select className="input" value={f.department} onChange={(e) => set('department')(e.target.value)}>
+                <select className="input" id="stu-department" name="department" value={f.department} onChange={(e) => set('department')(e.target.value)}>
                   {DEPTS.map((d) => (
                     <option key={d}>{d}</option>
                   ))}
@@ -205,7 +202,7 @@ function StudentPanel({ student, onClose, onSaved }: { student: Student | null; 
               </label>
               <label className="field">
                 Year
-                <select className="input" value={f.year} onChange={(e) => set('year')(e.target.value)}>
+                <select className="input" id="stu-year" name="year" value={f.year} onChange={(e) => set('year')(e.target.value)}>
                   {['1', '2', '3', '4'].map((y) => (
                     <option key={y} value={y}>
                       Year {y}
@@ -228,7 +225,7 @@ function StudentPanel({ student, onClose, onSaved }: { student: Student | null; 
             {plan !== 'free' && (
               <label className="field">
                 Valid for
-                <select className="input" value={validity} onChange={(e) => setValidity(e.target.value as Validity)}>
+                <select className="input" id="stu-validity" name="validity" value={validity} onChange={(e) => setValidity(e.target.value as Validity)}>
                   {editing && plan === startPlan && <option value="keep">Keep the current end date</option>}
                   <option value="3">3 months from today</option>
                   <option value="6">6 months from today</option>
@@ -241,7 +238,7 @@ function StudentPanel({ student, onClose, onSaved }: { student: Student | null; 
             {plan !== 'free' && validity === 'custom' && (
               <label className="field">
                 End date
-                <input className="input" type="date" value={custom} min={new Date(Date.now() + 86400e3).toISOString().slice(0, 10)} onChange={(e) => setCustom(e.target.value)} required />
+                <input className="input" id="stu-end-date" name="endDate" type="date" value={custom} min={new Date(Date.now() + 86400e3).toISOString().slice(0, 10)} onChange={(e) => setCustom(e.target.value)} required />
               </label>
             )}
             <div className="adm-preview">
@@ -252,7 +249,7 @@ function StudentPanel({ student, onClose, onSaved }: { student: Student | null; 
                 <span>
                   <Lock aria-hidden /> Your admin password (needed to change a plan)
                 </span>
-                <input className="input" type="password" autoComplete="current-password" value={adminPw} onChange={(e) => setAdminPw(e.target.value)} placeholder="Type your own admin password" required />
+                <input className="input" id="stu-admin-password" name="adminPassword" type="password" autoComplete="current-password" value={adminPw} onChange={(e) => setAdminPw(e.target.value)} placeholder="Type your own admin password" required />
                 <small className="muted">This stops plan changes by mistake. Approved a payment by mistake? Pick the right plan here and save.</small>
               </label>
             )}
@@ -264,7 +261,7 @@ function StudentPanel({ student, onClose, onSaved }: { student: Student | null; 
               <label className="field">
                 First password (share it with the student)
                 <span className="adm-pw">
-                  <input className="input" value={f.password} onChange={(e) => set('password')(e.target.value)} minLength={8} required />
+                  <input className="input" id="stu-password" name="password" value={f.password} onChange={(e) => set('password')(e.target.value)} minLength={8} required />
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => set('password')(makePassword())} title="Make a new random password">
                     <RefreshCw /> New
                   </button>
@@ -280,7 +277,7 @@ function StudentPanel({ student, onClose, onSaved }: { student: Student | null; 
                 ) : (
                   <>
                     <span className="adm-pw">
-                      <input className="input" placeholder="New password (8+ characters)" value={pw} onChange={(e) => setPw(e.target.value)} />
+                      <input className="input" id="stu-new-password" name="newPassword" placeholder="New password (8 to 20 characters)" value={pw} onChange={(e) => setPw(e.target.value)} />
                       <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPw(makePassword())}>
                         <RefreshCw /> New
                       </button>
@@ -374,7 +371,7 @@ function ResetDialog({ who, count, onClose, onDone }: { who: Student | null; cou
         {all && (
           <label className="field">
             Type RESET to confirm
-            <input className="input" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="RESET" autoComplete="off" />
+            <input className="input" id="stu-reset-confirm" name="resetConfirm" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="RESET" autoComplete="off" />
           </label>
         )}
         {err && <div className="auth-error">{err}</div>}
@@ -482,7 +479,8 @@ function UnlockSwitch({ on, ready, onChange }: { on: boolean; ready: boolean; on
 export function AdminStudents() {
   const [list, setList] = useState<Student[] | null>(null);
   const [err, setErr] = useState('');
-  const [q, setQ] = useState('');
+  const [params] = useSearchParams();
+  const [q, setQ] = useState(params.get('q') ?? ''); // Class insights links here with ?q=<email>
   const [filter, setFilter] = useState<Filter>('all');
   const [panel, setPanel] = useState<{ student: Student | null } | null>(null);
   const [deleting, setDeleting] = useState<Student | null>(null);
@@ -545,11 +543,12 @@ export function AdminStudents() {
           </div>
         }
       />
+      <PasswordHelp />
       <UnlockSwitch on={unlock.on} ready={unlock.ready} onChange={(on) => setUnlock({ ...unlock, on })} />
       <div className="adm-filters">
         <label className="adm-search">
           <Search />
-          <input placeholder="Search name, email, college" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search students" />
+          <input id="stu-search" name="q" type="search" placeholder="Search name, email, college" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search students" />
         </label>
         {FILTERS.map(([k, t]) => (
           <button key={k} className={`gym-choice ${filter === k ? 'right' : ''} ${k === 'soon' && counts.soon ? 'adm-f-soon' : ''} ${k === 'ended' && counts.ended ? 'adm-f-ended' : ''}`} onClick={() => setFilter(k)}>

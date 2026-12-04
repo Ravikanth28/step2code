@@ -5,6 +5,7 @@ import { FillScene } from '@/components/learn/ArrayScenes';
 import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import { TraceTable } from '@/components/learn/TraceTable';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -269,6 +270,8 @@ export function ReadPrint({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="read-print-arrays" />
 
       <Quiz
         onComplete={complete}

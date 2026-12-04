@@ -6,6 +6,7 @@ import { StrBoxes } from '@/components/learn/StringScenes';
 import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import { TraceTable } from '@/components/learn/TraceTable';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -219,6 +220,8 @@ export function StringMemory({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="strings-in-memory" />
 
       <Quiz
         onComplete={complete}

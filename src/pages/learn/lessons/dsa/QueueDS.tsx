@@ -7,6 +7,7 @@ import { CodeLab } from '@/components/learn/CodeLab';
 import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import { CallTrace } from '@/components/learn/TraceTable';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -268,6 +269,8 @@ export function QueueDS({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="queue-dsa" />
 
       <Quiz
         onComplete={complete}

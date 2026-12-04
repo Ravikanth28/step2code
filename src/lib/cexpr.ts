@@ -314,7 +314,7 @@ export function render(n: Node, mark?: Node | Set<Node>): Seg[] {
     case 'num':
       return wrap([{ text: n.src }]);
     case 'var':
-      return wrap([{ text: n.name }]);
+      return wrap([{ text: isLazy(n.name) ? lazy!.text(n.name) : n.name }]);
     case 'elem':
       return wrap([{ text: n.name }, ...renderIdx(n.idx, mark)]);
     case 'group':
@@ -349,7 +349,7 @@ export function bracketed(n: Node, top = true): string {
     case 'num':
       return n.src;
     case 'var':
-      return n.name;
+      return isLazy(n.name) ? lazy!.text(n.name) : n.name;
     case 'elem':
       return n.name + idxText(n.idx);
     case 'group':
@@ -384,6 +384,24 @@ export interface Step {
   env: Env;
   kind: 'var' | 'op' | 'skip' | 'assign' | 'inc' | 'cast' | 'paren';
 }
+
+/**
+ * Function calls the program runner (cprog.ts) leaves for later. Such a call is written as a placeholder name
+ * (LAZY_CALL + a number) and runs only when evaluation actually reaches it, so && and || can skip it
+ * (short-circuit) and ? : runs only the chosen side, as in real C.
+ */
+export const LAZY_CALL = '__s2c_call_';
+export interface LazyCalls {
+  /** Runs the call: gets the boxes as they are now, gives back the result and the boxes after the call. */
+  run: (name: string, env: Env) => { value: Val; env: Env };
+  /** The call as the student wrote it, e.g. "f(a[t])", for the steps shown on screen. */
+  text: (name: string) => string;
+}
+let lazy: LazyCalls | null = null;
+export const setLazyCalls = (l: LazyCalls | null) => {
+  lazy = l;
+};
+const isLazy = (name: string) => lazy !== null && name.startsWith(LAZY_CALL);
 
 const lit = (val: Val): Node => ({ k: 'num', val, src: fmtVal(val) });
 const isLit = (n: Node): n is Extract<Node, { k: 'num' }> => n.k === 'num';
@@ -461,6 +479,11 @@ function stepOnce(root: Node, env: Env): { tree: Node; mark: Node; note: string;
       case 'num':
         return n;
       case 'var': {
+        if (isLazy(n.name)) {
+          const r = lazy!.run(n.name, env);
+          result = { mark: n, replacement: lit(r.value), note: `Call ${lazy!.text(n.name)}: it returns ${fmtVal(r.value)}`, env: r.env, kind: 'var' };
+          return result.replacement;
+        }
         const v = lookup(env, n.name);
         result = { mark: n, replacement: lit(v), note: `Look up ${n.name}: it holds ${fmtVal(v)}`, env, kind: 'var' };
         return result.replacement;
@@ -624,6 +647,7 @@ export function trace(src: string, env: Env, opts: { substituteFirst?: boolean }
       const sub = (n: Node): Node => {
         switch (n.k) {
           case 'var':
+            if (isLazy(n.name)) return n; // a call: runs in its own step, only if it is reached
             marks.add(n);
             return lit(lookup(e, n.name));
           case 'elem': {
@@ -663,6 +687,7 @@ export function trace(src: string, env: Env, opts: { substituteFirst?: boolean }
       e = s.env;
     }
   } catch (err) {
+    if ((err as { fromCall?: boolean })?.fromCall) throw err; // raised inside a called function: the runner handles it
     return { steps, value: null, env: e, error: (err as Error).message, bracketed: bracketed(tree) };
   }
   return { steps, value: isLit(cur) ? cur.val : null, env: e, error: null, bracketed: bracketed(tree) };

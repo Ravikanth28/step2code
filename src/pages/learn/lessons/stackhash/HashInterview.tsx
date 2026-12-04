@@ -12,6 +12,7 @@ import { hashInterviewGameSteps } from '@/components/learn/StackHashGames';
 import { boxStep, label, row } from '@/components/learn/boxSteps';
 import type { Tone } from '@/components/learn/MemScene';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   { mood: 'talk', title: 'Remember what you have seen', text: <>Many interview questions sound like "find a pair", "find a repeat" or "do these have the same letters?". The slow answer compares everything with everything: <b>O(n²)</b>.</> },
@@ -301,6 +302,8 @@ export function HashInterview({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="hashing-interview" />
 
       <Quiz
         onComplete={complete}

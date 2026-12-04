@@ -7,6 +7,7 @@ import { CodeLab } from '@/components/learn/CodeLab';
 import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import { TraceTable } from '@/components/learn/TraceTable';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -272,6 +273,8 @@ export function TwoPointers({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="two-pointers-window" />
 
       <Quiz
         onComplete={complete}

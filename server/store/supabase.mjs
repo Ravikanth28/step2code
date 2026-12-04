@@ -101,6 +101,8 @@ export async function supabaseStore({ url, publishableKey, secretKey }) {
   }
   const pubSettings = (s) => ({ paywall: s.paywall, prices: { basic: s.price_basic, premium: s.price_premium }, upi: { id: s.upi_id ?? '', name: s.upi_name ?? '' }, upiReady: 'upi_id' in s, demoStudent: s.demo_student !== false, demoSwitchReady: 'demo_student' in s, demoAdmin: s.demo_admin !== false, demoAdminSwitchReady: 'demo_admin' in s, unlock: s.unlock ?? { on: false, users: {} }, unlockReady: 'unlock' in s });
   /** Errors that mean update 004 was not run yet (missing column or old status rule). */
+  const is008Missing = (e) => e?.status === 404 || e?.code === 'PGRST205' || e?.code === '42P01' || /password_requests/.test(e?.message ?? '');
+  const need008 = () => Object.assign(new Error('Password help requests need database update 008. Ask the platform owner to run server/supabase/008_password_requests.sql in Supabase.'), { status: 503, public: true });
   const is004Missing = (e) => e?.code === 'PGRST204' || e?.code === '42703' || e?.code === '23514' || /upi_id|utr|decided_|status_check/.test(e?.message ?? '');
   let settings = pubSettings(settingsRow);
   let settingsAt = Date.now();
@@ -231,6 +233,44 @@ export async function supabaseStore({ url, publishableKey, secretKey }) {
       const sum = Object.fromEntries(prog.map((p) => [p.user_id, p.summary]));
       return ps.map((p) => ({ ...toUser(p), summary: sum[p.id] ?? {} }));
     },
+    // ---- "forgot password" requests the admin handles (needs server/supabase/008_password_requests.sql)
+    async findStudentByEmail(email) {
+      const rows = await rest(`profiles?select=*&role=eq.student&email=eq.${encodeURIComponent(email)}&limit=1`);
+      return toUser(rows[0]) ?? null;
+    },
+    async addPasswordRequest(userId, email) {
+      try {
+        const open = await rest(`password_requests?select=id&user_id=eq.${userId}&status=eq.pending&limit=1`);
+        if (open.length) await rest(`password_requests?id=eq.${open[0].id}`, { method: 'PATCH', body: { created_at: new Date().toISOString() } });
+        else await rest('password_requests', { method: 'POST', body: { user_id: userId, email } });
+      } catch (e) {
+        if (is008Missing(e)) throw need008();
+        throw e;
+      }
+    },
+    async listPasswordRequests() {
+      let rows;
+      try {
+        rows = await rest('password_requests?select=*&status=eq.pending&order=created_at.desc&limit=200');
+      } catch (e) {
+        if (is008Missing(e)) return { missing: true, rows: [] };
+        throw e;
+      }
+      const ids = [...new Set(rows.map((r) => r.user_id))];
+      const ps = ids.length ? await rest(`profiles?select=*&id=in.(${ids.join(',')})`) : [];
+      const byId = Object.fromEntries(ps.map((p) => [p.id, toUser(p)]));
+      return rows.map((r) => ({ id: String(r.id), at: ms(r.created_at), userId: r.user_id, email: r.email, status: r.status, student: byId[r.user_id] ?? null })).filter((r) => r.student);
+    },
+    async closePasswordRequests(userId, { status, by }) {
+      try {
+        const rows = await rest(`password_requests?user_id=eq.${userId}&status=eq.pending`, { method: 'PATCH', body: { status, closed_by: by, closed_at: new Date().toISOString() }, prefer: 'return=representation' });
+        return rows.length;
+      } catch (e) {
+        if (is008Missing(e)) return 0;
+        throw e;
+      }
+    },
+
     async createOrder({ userId, plan, amount, from }) {
       const id = `ord_${crypto.randomBytes(8).toString('hex')}`;
       const row = (await rest('payments', { method: 'POST', body: { id, user_id: userId, plan, amount, from_plan: from }, prefer: 'return=representation' }))[0];

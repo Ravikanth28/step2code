@@ -5,6 +5,7 @@ import { Callout, Quiz, Section, Terminal, TryIt } from '@/components/learn/Less
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import { useProgress } from '@/lib/progress';
 import type { LessonContentProps } from '../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const HELLO = ['#include <stdio.h>', '', 'int main() {', '    // Print a message on the screen', '    printf("Hello, World!\\n");', '    return 0;', '}'];
 
@@ -156,6 +157,8 @@ export function StructureOfC({ complete }: LessonContentProps) {
           the message, and fix only the <strong>first</strong> error. One mistake often causes several errors after it.
         </Callout>
       </Section>
+
+      <LessonPractice slug="structure-of-c" />
 
       <Quiz
         onComplete={complete}

@@ -11,6 +11,7 @@ import { ContactPage, PrivacyPage, RefundPage, ShippingPage, TermsPage } from '@
 import { AdminAudit, AdminSystem } from '@/pages/admin/Ops';
 import { AdminPayments } from '@/pages/admin/Payments';
 import { NotFoundPage } from '@/pages/NotFound';
+import { RouteTitle } from '@/components/layout/RouteTitle';
 import { DashboardPage } from '@/pages/app/Dashboard';
 import { CoursePage } from '@/pages/learn/CoursePage';
 import { LogicPage } from '@/pages/app/Logic';
@@ -20,6 +21,7 @@ import { ProblemPage } from '@/pages/solve/ProblemPage';
 import { DebugPage } from '@/pages/app/Debug';
 import { DebugHome } from '@/pages/debug/DebugLearn';
 import { ProgressPage } from '@/pages/app/Progress';
+import { ProfilePage } from '@/pages/app/Profile';
 import { PlaygroundPage } from '@/pages/app/Playground';
 import { CPlaygroundPage } from '@/pages/app/CPlayground';
 import { MyProgramsPage } from '@/pages/app/MyPrograms';
@@ -30,6 +32,8 @@ import { SkipTestPage } from '@/pages/learn/SkipTest';
 
 export function App() {
   return (
+    <>
+    <RouteTitle />
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
@@ -79,6 +83,7 @@ export function App() {
         <Route path="debug/mock" element={<GatedMock />} />
         <Route path="debug/:track" element={<StepDebugTrack />} />
         <Route path="progress" element={<ProgressPage />} />
+        <Route path="profile" element={<ProfilePage />} />
         <Route path="pricing" element={<PricingPage />} />
         <Route path="checkout/:plan" element={<CheckoutPage />} />
         <Route path="playground" element={<CPlaygroundPage />} />
@@ -108,5 +113,6 @@ export function App() {
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
+    </>
   );
 }

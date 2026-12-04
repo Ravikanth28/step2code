@@ -12,6 +12,7 @@ import { probeGameSteps } from '@/components/learn/StackHashGames';
 import { boxStep, label, row } from '@/components/learn/boxSteps';
 import type { Tone } from '@/components/learn/MemScene';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   { mood: 'talk', title: 'Car parking', text: <>Your ticket says "slot 3". You drive there, but someone is already parked. What do you do? You take the <b>next free slot</b>: 4, then 5… That is <b>linear probing</b>.</> },
@@ -274,6 +275,8 @@ export function HashProbing({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="hash-collisions-probing" />
 
       <Quiz
         onComplete={complete}

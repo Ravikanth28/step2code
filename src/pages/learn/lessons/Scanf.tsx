@@ -10,6 +10,7 @@ import { formatPrintf } from '@/lib/cprintf';
 import { scanOne, showBuffer, type ScanSpec } from '@/lib/cscanf';
 import { useProgress } from '@/lib/progress';
 import type { LessonContentProps } from '../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const PROGRAM = [
   '#include <stdio.h>',
@@ -404,6 +405,8 @@ export function Scanf({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="scanf" />
 
       <Quiz
         onComplete={complete}

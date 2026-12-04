@@ -12,6 +12,7 @@ import { postfixGameSteps } from '@/components/learn/StackHashGames';
 import { boxStep, frame, label, row, stack } from '@/components/learn/boxSteps';
 import type { SText } from '@/components/learn/MemScene';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 // ---------------------------------------------------------------------------
 // Start here
@@ -279,6 +280,8 @@ export function PostfixEval({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="postfix-evaluation" />
 
       <Quiz
         onComplete={complete}

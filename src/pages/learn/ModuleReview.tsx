@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, BookOpen, Check, RotateCcw, XCircle } from 'lucide-react';
-import { PageHeader } from '@/components/ui/Card';
+import { PageHeader, Breadcrumbs } from '@/components/ui/Card';
 import { Confetti, Robot } from '@/components/learn/Robot';
 import { course } from '@/data/course';
 import { useProgress } from '@/lib/progress';
@@ -31,6 +31,7 @@ export function ModuleReviewPage() {
   if (!m)
     return (
       <div className="step-gate">
+        <Breadcrumbs crumbs={['C course', 'Module not found']} />
         <h2>Module not found</h2>
         <Link to="/app/learn" className="btn btn-primary">
           Back to the course

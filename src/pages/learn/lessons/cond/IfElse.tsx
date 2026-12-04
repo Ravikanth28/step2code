@@ -10,6 +10,7 @@ import { Robot } from '@/components/learn/Robot';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import { useProgress } from '@/lib/progress';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -482,6 +483,8 @@ export function IfElse({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="if-else" />
 
       <Quiz
         onComplete={complete}

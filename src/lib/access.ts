@@ -39,3 +39,16 @@ export const debugNeed = (index: number): Need => (index <= 0 ? 'free' : 'premiu
 export const mockNeed: Need = 'premium';
 
 export const NEED_LABEL: Record<Need, string> = { free: 'Free', basic: 'Basic', premium: 'Premium' };
+
+/** Numbers for the plan cards, counted from the course itself so every page agrees. */
+const shownModules = course.filter((m) => m.lessons.length);
+export const PLAN_COUNTS = {
+  modules: shownModules.length,
+  basicModules: shownModules.filter((m) => (m.plan ?? 'basic') !== 'premium').length,
+  worked: WORKED.length,
+  practice: PRACTICE.length,
+  tracks: TRACKS.length,
+};
+/** "C modules 1–9 (of 12)" and "Modules 10–12" */
+export const BASIC_MODULES_TEXT = `C modules 1–${PLAN_COUNTS.basicModules} (of ${PLAN_COUNTS.modules})`;
+export const PREMIUM_MODULES_TEXT = `Modules ${PLAN_COUNTS.basicModules + 1}–${PLAN_COUNTS.modules}`;

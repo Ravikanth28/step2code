@@ -6,6 +6,7 @@ import { BugHunt, FlashCards, PredictOutput, type Bug, type Flashcard, type Pred
 import { GradeLadder, NestedTree } from '@/components/learn/CondKit';
 import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -412,6 +413,8 @@ export function ElseIfNested({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="else-if-nested" />
 
       <Quiz
         onComplete={complete}

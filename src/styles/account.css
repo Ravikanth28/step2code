@@ -17,9 +17,13 @@
 .demo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .demo-row .btn { display: inline-flex; gap: 8px; justify-content: center; }
 .demo-row .btn svg { width: 18px; height: 18px; }
-.auth-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.auth-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.auth-two .field { align-content: start; }
+.auth-two-hint { grid-column: 1 / -1; margin-top: -4px; font-size: 12.5px; }
+.auth-two-hint.field-err { color: var(--error-600); font-weight: 600; }
 .auth-two .field { min-width: 0; }
 .field small { font-weight: 400; font-size: 12.5px; }
+.field small.field-err { color: var(--error-600); font-weight: 600; }
 @media (max-width: 480px) {
   .demo-row,
   .auth-two { grid-template-columns: 1fr; }
@@ -104,6 +108,15 @@
 
 .adm-grid,
 .dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; align-items: start; }
+/* My progress: both cards of a row end at the same line (no empty gap under the shorter one) */
+.dash-grid.prog-even { align-items: stretch; }
+.prog-even > .card,
+.prog-even > .stack > .card:last-child { display: flex; flex-direction: column; }
+.prog-even > .stack > .card:last-child { flex: 1; }
+.prog-even > .card > .card-body,
+.prog-even > .stack > .card:last-child > .card-body { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.prog-even > .stack > .card:last-child > .card-body { justify-content: flex-start; gap: 14px; }
+.prog-mock-cta { margin-top: auto; align-self: flex-start; }
 .adm-planbar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--gray-100); }
 .adm-planbar span.free,
 .adm-legend i.free { background: var(--gray-300); }
@@ -1119,3 +1132,43 @@
 
 .gym-dot.locked { opacity: 0.45; cursor: not-allowed; }
 .gym-dot.locked svg { width: 13px; height: 13px; }
+
+/* ---------- My profile ---------- */
+.profile-top { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 20px; }
+.avatar.avatar-lg { width: 64px; height: 64px; font-size: 22px; }
+.profile-id { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 240px; }
+.profile-id > b { font-size: 20px; color: var(--gray-900); }
+.profile-id .muted { display: inline-flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.profile-id svg { width: 15px; height: 15px; flex: none; }
+.profile-stats { display: flex; gap: 10px; flex-wrap: wrap; }
+.profile-stats > span { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 6px; padding: 8px 14px; border: 1px solid var(--gray-200); border-radius: 12px; background: var(--surface); }
+.profile-stats svg { width: 16px; height: 16px; color: var(--brand-600); grid-row: span 2; }
+.profile-stats b { font-size: 18px; line-height: 1.1; color: var(--gray-900); }
+.profile-stats small { color: var(--gray-500); font-size: 12px; grid-column: 2; }
+.profile-grid { align-items: start; }
+.profile-plan { display: flex; flex-direction: column; gap: 10px; }
+.profile-plan .plan-chip { align-self: flex-start; gap: 5px; font-size: 13px; padding: 3px 10px; }
+.profile-plan .plan-chip svg { width: 13px; height: 13px; }
+.profile-ok { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--success-700, #067647); font-weight: 600; font-size: var(--text-sm); }
+.profile-ok svg { width: 16px; height: 16px; }
+.profile-demo { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--brand-50); color: var(--brand-900); font-size: var(--text-sm); }
+.sidebar-user .meta-link { color: inherit; text-decoration: none; min-width: 0; }
+.sidebar-user .meta-link:hover b { text-decoration: underline; }
+
+/* ---------- Admin → Students: "Forgot password" requests ---------- */
+.pwh { padding: 0; border-left: 4px solid var(--warning-500, #f79009); }
+.pwh-head { display: flex; gap: 12px; align-items: flex-start; padding: 16px 16px 8px; }
+.pwh-head > svg { width: 22px; height: 22px; color: var(--warning-600, #dc6803); flex: none; margin-top: 2px; }
+.pwh-count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; margin-left: 6px; border-radius: 999px; background: var(--warning-500, #f79009); color: #fff; font-size: 12px; vertical-align: 2px; }
+.pwh-list { list-style: none; margin: 0; padding: 0 16px 8px; }
+.pwh-row { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; padding: 14px 0; border-top: 1px solid var(--gray-100); }
+.pwh-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px; }
+.pwh-who b { color: var(--gray-900); }
+.pwh-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pwh-actions .btn svg { width: 16px; height: 16px; }
+.pwh-set, .pwh-done { display: flex; flex-direction: column; gap: 10px; flex: 1 1 340px; max-width: 520px; }
+.pwh-set .input { flex: 1; font-family: var(--font-mono); }
+.pwh-ok { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--success-700); font-weight: 600; font-size: var(--text-sm); }
+.pwh-ok svg { width: 16px; height: 16px; flex: none; }
+.pwh-missing { display: flex; gap: 8px; align-items: center; margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--gray-50); color: var(--gray-700); font-size: var(--text-sm); }
+.pwh-missing svg { width: 18px; height: 18px; flex: none; }

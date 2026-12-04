@@ -21,7 +21,7 @@ export function PlaygroundPage() {
   return (
     <>
       <PageHeader
-        crumbs={['Tools', 'Playground', 'Python (bonus)']}
+        crumbs={['C playground', 'Python (bonus)']}
         title="Python playground (bonus)"
         description="Write and run real Python in your browser. If you get an error, it is explained in simple words below the output."
       />

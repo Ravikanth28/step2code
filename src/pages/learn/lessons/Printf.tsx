@@ -10,6 +10,7 @@ import { CheatSheet, Doubts, FillBlanks, Formula, MemBox, StoryMode, type StoryP
 import { BugHunt, FlashCards, PredictOutput } from '@/components/learn/ExtraKit';
 import { CursorWalker, PRINTF_BUGS, PRINTF_FLASH, PRINTF_PREDICT, ReceiptBuilder } from './extras/PrintfExtra';
 import type { LessonContentProps } from '../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const PRINTF_STORY: StoryPanel[] = [
   {
@@ -453,6 +454,8 @@ export function Printf({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="printf" />
 
       <Quiz
         onComplete={complete}

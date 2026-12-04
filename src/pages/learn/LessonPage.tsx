@@ -7,7 +7,7 @@ import { Confetti, Robot, RobotSays } from '@/components/learn/Robot';
 import { CourseContents, LessonSidebar } from '@/components/learn/LessonSidebar';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, CircleCheck, Clock, PanelRightOpen, RotateCcw } from 'lucide-react';
-import { Card } from '@/components/ui/Card';
+import { Breadcrumbs, Card } from '@/components/ui/Card';
 import { allLessons, course, findLesson } from '@/data/course';
 import { useProgress } from '@/lib/progress';
 
@@ -620,13 +620,7 @@ export function LessonPage() {
           <CourseContents currentSlug={slug} currentModule={lesson.module.id} onlyCurrent />
         </details>
         <header className="lesson-header">
-          <nav className="breadcrumb" aria-label="Breadcrumb">
-            <Link to="/app/learn">C course</Link>
-            <span aria-hidden>/</span>
-            <span>
-              Module {lesson.module.number}: {lesson.module.title}
-            </span>
-          </nav>
+          <Breadcrumbs crumbs={['C course', `Module ${lesson.module.number}: ${lesson.module.title}`, lesson.title]} />
           <div className="meta">
             <span className="badge badge-brand">Module {lesson.module.number} · Lesson {lessonNo}</span>
             <span className="badge">

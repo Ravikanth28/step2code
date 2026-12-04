@@ -5,6 +5,7 @@ import { ScopeScene } from '@/components/learn/FunctionScenes';
 import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import { CallTrace } from '@/components/learn/TraceTable';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -256,6 +257,8 @@ export function Scope({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="scope-lifetime" />
 
       <Quiz
         onComplete={complete}

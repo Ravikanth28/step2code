@@ -36,6 +36,7 @@ import { TRACKS } from '@/data/gym/tracks';
 import { ZOO } from '@/data/debug/zoo';
 import { FIX, READ, SPOT, TRACE } from '@/data/debug/tracks';
 import { AUTO, OUTPUT } from '@/data/debug/interview';
+import { BASIC_MODULES_TEXT, PREMIUM_MODULES_TEXT } from '@/lib/access';
 
 // ---------------------------------------------------------------------------
 // content
@@ -64,7 +65,7 @@ const FAQ = [
   { q: 'Which programming language does it teach?', a: 'C, because most Indian university first-year syllabi use it. The thinking method (understand, plan, edge cases, test) works for any language.' },
   { q: 'Do students need to install anything?', a: 'No. The C programs run right in the browser, one line at a time, on any laptop or phone with a modern browser.' },
   { q: 'How much time does it need each day?', a: 'About 15 minutes: one logic workout and one lesson or problem. Short daily practice beats long weekend sessions.' },
-  { q: 'Is it free?', a: 'You can start free: the first item of every section is always open. Basic unlocks the whole C course and Problems for 3 months; Premium adds Logic gym and Bug Hunt with interview prep.' },
+  { q: 'Is it free?', a: `You can start free: the first item of every section is always open. Basic unlocks ${BASIC_MODULES_TEXT} and all Problems; Premium adds ${PREMIUM_MODULES_TEXT}, the Logic gym and Bug Hunt with interview prep. One payment lasts one plan period (3 months unless your college sets another).` },
   { q: 'Can a college use it for a whole class?', a: 'Yes. Admins get a dashboard with every student’s progress and plan, class insights, and one switch to decide what is free.' },
 ];
 
@@ -85,11 +86,11 @@ function useSignedInStudent() {
 }
 
 function usePrices() {
-  const [p, setP] = useState({ basic: 50, premium: 100 });
+  const [p, setP] = useState({ basic: 50, premium: 100, months: 3 });
   useEffect(() => {
     fetch('/api/settings')
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { prices?: { basic: number; premium: number } } | null) => d?.prices && setP(d.prices))
+      .then((d: { prices?: { basic: number; premium: number }; planMonths?: number } | null) => d?.prices && setP({ ...d.prices, months: d.planMonths ?? 3 }))
       .catch(() => {});
   }, []);
   return p;
@@ -192,6 +193,8 @@ export function LandingPage() {
   const demo = useDemo();
   const [menu, setMenu] = useState(false);
   const modules = course.filter((m) => m.lessons.length);
+  // plan cards count from the course itself (lib/access PLAN_COUNTS), so every number on the page agrees
+  const term = `for ${prices.months} month${prices.months === 1 ? '' : 's'}`;
   const puzzles = TRACKS.reduce((s, t) => s + (t.count ?? 0), 0);
   const debugCount = ZOO.length + SPOT.length + READ.length + TRACE.length + FIX.length + OUTPUT.length + AUTO.length;
 
@@ -523,13 +526,13 @@ export function LandingPage() {
           <div className="lp-head center">
             <span className="lp-over">Pricing</span>
             <h2>Start free. Upgrade when you are ready.</h2>
-            <p>One payment unlocks your plan for 3 months. No auto-renew, no hidden charges. Upgrading from Basic costs only the difference.</p>
+            <p>One payment unlocks your plan {term}. No auto-renew, no hidden charges. Upgrading from Basic costs only the difference.</p>
           </div>
           <div className="lp-prices">
             {[
               { id: 'free', icon: ShieldCheck, name: 'Free', price: '₹0', tag: 'forever', items: ['First lesson of every C module', 'First problem and worked example', 'First Logic gym track + daily workout', 'First item of every Bug Hunt part'] },
-              { id: 'basic', icon: Sparkles, name: 'Basic', price: `₹${prices.basic}`, tag: 'for 3 months', items: ['All 9 C modules, every lesson', 'All Problems with the 6-step method', 'Animated lessons, trace tables, code labs', 'Progress saved to your account'] },
-              { id: 'premium', icon: Crown, name: 'Premium', price: `₹${prices.premium}`, tag: 'for 3 months', items: ['Everything in Basic', 'Module 10+: advanced DSA', 'Logic gym: every track', 'Bug Hunt: zoo + 4 practice tracks', 'Interview mode + mock tests'] },
+              { id: 'basic', icon: Sparkles, name: 'Basic', price: `₹${prices.basic}`, tag: term, items: [`${BASIC_MODULES_TEXT}, every lesson`, 'All Problems with the 6-step method', 'Animated lessons, trace tables, code labs', 'Progress saved to your account'] },
+              { id: 'premium', icon: Crown, name: 'Premium', price: `₹${prices.premium}`, tag: term, items: ['Everything in Basic', `${PREMIUM_MODULES_TEXT}: advanced DSA`, 'Logic gym: every track', 'Bug Hunt: zoo + 4 practice tracks', 'Interview mode + mock tests'] },
             ].map((p) => (
               <div key={p.id} className={`lp-price ${p.id}`}>
                 {p.id === 'premium' && <span className="lp-ribbon">Best value</span>}

@@ -5,6 +5,7 @@ import { LapScene, LoopFlow, RepeatScene } from '@/components/learn/LoopScenes';
 import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import { TraceTable } from '@/components/learn/TraceTable';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -246,6 +247,8 @@ export function WhatIsLoop({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="what-is-a-loop" />
 
       <Quiz
         onComplete={complete}

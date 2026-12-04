@@ -9,6 +9,7 @@ import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import { mk, type Env } from '@/lib/cexpr';
 import { useProgress } from '@/lib/progress';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STEP_ENV: Env = { x: mk('int', 5), y: mk('int', 0) };
 const SAME_ENV: Env = { x: mk('int', 5) };
@@ -413,6 +414,8 @@ export function Increment({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="increment-decrement" />
 
       <Quiz
         onComplete={complete}

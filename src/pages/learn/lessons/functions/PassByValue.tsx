@@ -5,6 +5,7 @@ import { CopyScene } from '@/components/learn/FunctionScenes';
 import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import { CallTrace } from '@/components/learn/TraceTable';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -238,6 +239,8 @@ export function PassByValue({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="pass-by-value" />
 
       <Quiz
         onComplete={complete}

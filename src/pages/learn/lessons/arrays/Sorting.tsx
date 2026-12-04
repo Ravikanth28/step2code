@@ -6,6 +6,7 @@ import { ProgramRunner } from '@/components/learn/ProgramRunner';
 import { TraceTable } from '@/components/learn/TraceTable';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   {
@@ -287,6 +288,8 @@ export function Sorting({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="bubble-sort" />
 
       <Quiz
         onComplete={complete}

@@ -14,7 +14,7 @@ export function DebugPage() {
   return (
     <>
       <PageHeader
-        crumbs={['Learn', 'Debug lab', 'Python errors']}
+        crumbs={['Debug lab', 'Python errors']}
         title="Errors are normal. Learn to read them."
         description="Every programmer sees dozens of errors a day. The skill is reading what the error is telling you, then fixing one thing at a time."
         actions={

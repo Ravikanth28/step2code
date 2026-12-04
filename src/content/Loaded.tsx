@@ -34,7 +34,7 @@ export function Loaded<T extends object>({
     if ((paid === 'locked' || paid === 'failed') && need !== 'free') return <Paywall need={need} what={what} />;
     return (
       <div className="stack">
-        <PageHeader title="Not found" description="This item does not exist (any more)." />
+        <PageHeader crumbs={['Not found']} title="Not found" description="This item does not exist (any more)." />
         <Link to={back.to} className="btn btn-primary" style={{ width: 'fit-content' }}>
           <ArrowLeft /> {back.label}
         </Link>

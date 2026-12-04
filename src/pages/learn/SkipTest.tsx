@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, X } from 'lucide-react';
-import { PageHeader } from '@/components/ui/Card';
+import { PageHeader, Breadcrumbs } from '@/components/ui/Card';
 import { Confetti, Robot } from '@/components/learn/Robot';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import { course } from '@/data/course';
@@ -27,6 +27,7 @@ export function SkipTestPage() {
   if (!m || !qs.length)
     return (
       <div className="step-gate">
+        <Breadcrumbs crumbs={['C course', 'No skip test here']} />
         <h2>No skip test here</h2>
         <Link to="/app/learn" className="btn btn-primary">
           Back to the course
