@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { mixedPairs } from '@/lib/utils';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Eye, Lightbulb, RotateCcw } from 'lucide-react';
 import { CodeBlock } from '@/components/ui/CodeBlock';
@@ -146,7 +147,7 @@ export function PuzzlePlayer({ p, track, onNext, nextLabel = 'Next puzzle', noSk
         <p className="gym-q">{p.prompt}</p>
         <FigureGrid p={p} filled={right} />
         <div className="gym-options">
-          {p.options.map((o, i) => (
+          {mixedPairs(p.options).map(([o, i]) => (
             <button
               key={i}
               className={`gym-option ${pick === i ? (right ? 'right' : status === 'wrong' ? 'wrong' : 'picked') : ''}`}

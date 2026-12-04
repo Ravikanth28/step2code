@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { mixedPairs } from '@/lib/utils';
 import { StepTag } from '@/components/unlock/StepLock';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Bug, Check, Eye, X } from 'lucide-react';
@@ -210,7 +211,7 @@ function RepeatScene({ w }: { w: DebugWorked }) {
         <span className="we-turn-tag">Your turn</span>
         <b>{c.q}</b>
         <div className="gym-choices" style={{ justifyContent: 'flex-start' }}>
-          {c.options.map((o, i) => (
+          {mixedPairs(c.options).map(([o, i]) => (
             <button key={o} className={`gym-choice ${pick === i ? (i === c.answer ? 'right' : 'wrong') : ''}`} onClick={() => setPick(i)}>
               {o}
             </button>

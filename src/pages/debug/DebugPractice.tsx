@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { mixedPairs } from '@/lib/utils';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, Eye, Lightbulb, Lock, Play, RotateCcw } from 'lucide-react';
 import { PageHeader } from '@/components/ui/Card';
@@ -155,7 +156,7 @@ function ReadPlayer({ it, xp }: { it: ReadItem; xp: number }) {
           <span className="we-turn-tag">2</span>
           <b>{it.q}</b>
           <div className="gym-choices" style={{ justifyContent: 'flex-start' }}>
-            {it.options.map((o, i) => (
+            {mixedPairs(it.options).map(([o, i]) => (
               <button key={o} className={`gym-choice ${opt === i ? (i === it.answer ? 'right' : 'wrong') : ''}`} onClick={() => !optOk && setOpt(i)}>
                 {o}
               </button>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { mixedPairs } from '@/lib/utils';
 import { Check, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import { Robot } from '@/components/learn/Robot';
@@ -189,7 +190,7 @@ export function WhoGetsWhat() {
                 <option value="" disabled>
                   choose…
                 </option>
-                {level.options[v].map((o) => (
+                {mixedPairs(level.options[v]).map(([o]) => (
                   <option key={o} value={o}>
                     {o}
                   </option>

@@ -189,10 +189,12 @@ const unlockModeOf = (u, s) => unlockOf(s).users[u.id] ?? 'default';
  * The reset time is stored in the progress blob ('s2c-reset'); browsers with older progress
  * drop their copy instead of sending it back (see /api/me/progress PUT and the student gate).
  */
+/** Kept by a progress reset: saved programs, and what the student has already seen (tours, payment notices, read reminders). */
+const RESET_KEEPS = ['s2c-c-programs', 's2c-pay-seen', 's2c-notif-read', 's2c-tours:student'];
 async function resetProgress(userId, at) {
   const cur = await store.getProgress(userId);
-  const keep = cur?.blob?.['s2c-c-programs'];
-  const blob = { 's2c-reset': String(at), ...(keep ? { 's2c-c-programs': keep } : {}) };
+  const blob = { 's2c-reset': String(at) };
+  for (const k of RESET_KEEPS) if (cur?.blob?.[k]) blob[k] = cur.blob[k];
   await store.putProgress(userId, blob, {});
 }
 const resetAtOf = (blob) => Number(blob?.['s2c-reset'] ?? 0) || 0;
@@ -513,6 +515,18 @@ async function api(req, res, url) {
     const a = await sessionUser(req, 'admin');
     if (!a) return fail(res, 401, 'Please log in as an admin.');
 
+    // which help tours this admin has already seen (kept on the server, so a new or private window does not show them again)
+    if (path === '/api/admin/me/tours') {
+      const cur = (await store.getProgress(a.id))?.blob ?? {};
+      if (method === 'GET') return send(res, 200, { seen: JSON.parse(cur['s2c-tours:admin'] ?? '[]') });
+      if (method === 'PUT') {
+        const b = await readBody(req);
+        const seen = Array.isArray(b.seen) ? b.seen.filter((x) => typeof x === 'string').slice(0, 50).map((x) => x.slice(0, 60)) : [];
+        await store.putProgress(a.id, { ...cur, 's2c-tours:admin': JSON.stringify(seen) }, {});
+        return send(res, 200, { seen });
+      }
+    }
+
     if (path === '/api/admin/overview' && method === 'GET') {
       const [students, paid, settings] = await Promise.all([store.listStudents(), store.paidPayments(), publicSettings()]);
       const day = 86400e3;
@@ -796,7 +810,7 @@ async function api(req, res, url) {
 // static files (the built React app) with SPA fallback
 // ---------------------------------------------------------------------------
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.json': 'application/json', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.json': 'application/json', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.webmanifest': 'application/manifest+json' };
 
 // Content protection, step 2: paid content files (listed by the build in dist/content-gates.json)
 // are sent only to a signed-in student whose plan includes them, or to everyone while "Paid content" is off.

@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { mixedPairs } from '@/lib/utils';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Clock, Eye, Lightbulb, Lock, Play, X } from 'lucide-react';
 import { PageHeader } from '@/components/ui/Card';
@@ -160,7 +161,7 @@ function EdgeStep({ p, onPass }: { p: Practice; onPass: () => void }) {
           <div key={k} className="we-turn">
             <b>{e.q}</b>
             <div className="gym-choices" style={{ justifyContent: 'flex-start' }}>
-              {e.options.map((o, i) => (
+              {mixedPairs(e.options).map(([o, i]) => (
                 <button
                   key={o}
                   className={`gym-choice ${pk === i ? (ok ? 'right' : 'wrong') : ''}`}

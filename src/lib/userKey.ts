@@ -16,7 +16,9 @@ export function activeUid(): string {
 export const ns = (key: string) => `${key}:${activeUid()}`;
 
 /** The stores that are synced to the server (base keys, without the account id). */
-export const SYNC_KEYS = ['s2c-progress-v1', 's2c-problems-v1', 's2c-gym-v1', 's2c-debug-v1', 's2c-c-programs', 's2c-reset'] as const;
+/** "Seen" memory that should follow the account too (else it comes back in every new or private browser window). */
+export const SEEN_KEYS = ['s2c-pay-seen', 's2c-notif-read', 's2c-tours:student'] as const;
+export const SYNC_KEYS = ['s2c-progress-v1', 's2c-problems-v1', 's2c-gym-v1', 's2c-debug-v1', 's2c-c-programs', 's2c-reset', 's2c-quiz-v1', ...SEEN_KEYS] as const;
 
 /** Removes this account's synced stores from the browser (after they are safely on the server). */
 export function forgetAccount(uid: string) {

@@ -1647,3 +1647,34 @@ button.module-head:hover {
 .runner-grid > * {
   min-width: 0;
 }
+
+/* ---------- one-try lesson quiz + module "Fix your mistakes" review ---------- */
+.quiz-rule { display: flex; align-items: center; gap: 6px; margin: -4px 0 4px; color: var(--gray-500); }
+.quiz-rule svg { width: 14px; height: 14px; color: var(--accent); flex: none; }
+.quiz-saved { color: var(--accent); font-style: normal; font-weight: 600; }
+.option.correct.show { opacity: 1; }
+.option:disabled { cursor: default; }
+.mreview-badge { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.mreview-row .idx { background: var(--accent-soft); color: var(--accent); }
+.mreview-row.done .idx { background: var(--success-100); color: var(--success-700); }
+.mreview-row .idx svg { width: 15px; height: 15px; }
+.mreview-cta { display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin: 8px 0; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); background: var(--accent-soft); color: var(--gray-900); text-decoration: none; }
+.mreview-cta:hover { border-color: var(--accent); }
+.mreview-cta > svg { width: 20px; height: 20px; color: var(--accent); flex: none; }
+.mreview-cta span { flex: 1; display: grid; gap: 2px; }
+.mreview-cta small { color: var(--gray-600); }
+.mreview-empty, .mreview-end { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 18px 20px; position: relative; }
+.mreview-empty > div, .mreview-end > div { flex: 1; min-width: 220px; }
+.mreview-empty p, .mreview-end p { margin: 4px 0 0; }
+.mreview-end.ok { border-color: var(--success-600); background: var(--success-50); }
+.mreview-bar { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; font-size: 14px; }
+.mreview-left { font-weight: 700; color: var(--accent); }
+.mreview-track { grid-column: 1 / -1; height: 8px; border-radius: 999px; background: var(--gray-100); overflow: hidden; }
+.mreview-track span { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width 0.4s ease; }
+.mreview-q { padding: 16px 18px; border-left: 4px solid var(--gray-200); }
+.mreview-q.ok { border-left-color: var(--success-600); }
+.mreview-q.bad { border-left-color: var(--error-600); }
+.mreview-from { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: 12.5px; color: var(--gray-500); margin-bottom: 8px; }
+.mreview-from svg { width: 14px; height: 14px; }
+.dash-next a.dash-next-fix { border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: var(--accent-soft); }
+.dash-next a.dash-next-fix > svg:first-child { color: var(--accent); }

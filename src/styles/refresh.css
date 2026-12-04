@@ -77,3 +77,71 @@ h1, h2, h3 { letter-spacing: -0.012em; }
 .top-badge.student i { background: var(--accent); color: #fff; }
 @media (max-width: 900px) { .top-badge.student { display: none; } }
 @media (max-width: 640px) { .top-badge { font-size: 13px; padding-left: 9px; } .top-badge svg { display: none; } }
+
+/* ---------- Dashboard welcome card: plain card, no gradient, with the big Bit ---------- */
+.dash-welcome { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 24px; padding: 26px 28px; border-radius: 18px; background: var(--surface); border: 1px solid var(--gray-200); border-top: 4px solid var(--accent); color: var(--gray-900); }
+.dash-welcome-text { display: grid; gap: 10px; justify-items: start; min-width: 0; }
+.dash-welcome-plan { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 6px; background: var(--gray-100); color: var(--gray-700); }
+.dash-welcome-plan.basic { background: var(--brand-50); color: var(--brand-700); }
+.dash-welcome-plan.premium { background: var(--accent-soft); color: var(--accent); }
+.dash-welcome h1 { margin: 0; font-family: var(--font-display); font-size: clamp(1.7rem, 3.4vw, 2.4rem); line-height: 1.1; color: var(--gray-900); }
+.dash-wave { display: inline-block; transform-origin: 70% 75%; animation: dash-wave 1.6s ease-in-out 0.4s 2; }
+@keyframes dash-wave { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(16deg); } 20%, 40% { transform: rotate(-8deg); } }
+.dash-welcome p { margin: 0; font-size: 15.5px; color: var(--gray-600); }
+.dash-welcome .dash-head-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.dash-welcome-btn { background: var(--brand-600); color: #fff; border: 1px solid var(--brand-600); font-weight: 700; }
+.dash-welcome-btn:hover { background: var(--brand-700); color: #fff; }
+.dash-welcome-ghost { background: var(--surface); color: var(--gray-800); border: 1px solid var(--gray-300); }
+.dash-welcome-ghost:hover { background: var(--gray-50); color: var(--gray-900); }
+.dash-welcome-bot { align-self: end; margin-bottom: -10px; }
+.dash-welcome-bot .hb-shadow { fill: var(--gray-300); }
+.dash-welcome-goal { display: grid; justify-items: center; gap: 4px; padding: 14px 20px; border-radius: 14px; background: var(--gray-25); border: 1px solid var(--gray-200); text-align: center; }
+.dash-welcome-goal b { font-family: var(--font-display); font-size: 16px; color: var(--gray-900); }
+.dash-welcome-goal small { color: var(--gray-500); font-size: 13px; }
+.dash-welcome-goal .ring-bg { stroke: var(--gray-100); }
+.dash-welcome-goal .ring-fg { stroke: var(--accent); }
+.dash-welcome-goal.done .ring-fg { stroke: var(--success-600); }
+.dash-welcome-goal .ring text { fill: var(--gray-900); font-size: 17px; }
+@media (max-width: 900px) {
+  .dash-welcome { grid-template-columns: minmax(0, 1fr) auto; padding: 22px; }
+  .dash-welcome-bot { display: none; }
+}
+@media (max-width: 640px) {
+  .dash-welcome { grid-template-columns: 1fr; padding: 20px 18px; }
+  .dash-welcome-goal { grid-template-columns: auto 1fr; justify-items: start; text-align: left; column-gap: 14px; padding: 12px 14px; }
+  .dash-welcome-goal .ring { grid-row: span 2; width: 72px !important; height: 72px !important; }
+  .dash-welcome-btn { white-space: normal; text-align: left; }
+}
+
+/* the big robot */
+.hb { overflow: visible; display: block; }
+.hb-shadow { fill: rgb(10 20 60 / 0.3); animation: hb-shadow 3.2s ease-in-out infinite; transform-origin: 80px 168px; }
+.hb-float { animation: hb-float 3.2s ease-in-out infinite; }
+@keyframes hb-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes hb-shadow { 0%, 100% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(0.82); opacity: 0.7; } }
+.hb-bulb { animation: hb-bulb 1.8s ease-in-out infinite; }
+@keyframes hb-bulb { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+.hb-eyes { transform-box: fill-box; transform-origin: center; animation: hb-blink 4.2s infinite; }
+@keyframes hb-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+.hb-head { transform-origin: 80px 100px; animation: hb-tilt 6s ease-in-out infinite; }
+@keyframes hb-tilt { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-3deg); } 60% { transform: rotate(2deg); } }
+.hb-heart { transform-box: fill-box; transform-origin: center; animation: hb-beat 1.4s ease-in-out infinite; }
+@keyframes hb-beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.18); } 30% { transform: scale(1); } }
+.hb-arm { transform-box: view-box; }
+.hb-arm-l { transform-origin: 30px 108px; }
+.hb-arm-r { transform-origin: 130px 108px; }
+.hb.hello .hb-arm-r { animation: hb-wave 1.1s ease-in-out 0.3s 3, hb-swing 3.2s ease-in-out 3.6s infinite; }
+@keyframes hb-wave { 0%, 100% { transform: rotate(-150deg); } 50% { transform: rotate(-120deg); } }
+@keyframes hb-swing { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-6deg); } }
+.hb.hello .hb-arm-l { animation: hb-swing 3.2s ease-in-out infinite reverse; }
+.hb.cheer .hb-arm-l { animation: hb-cheer-l 0.9s ease-in-out infinite; }
+.hb.cheer .hb-arm-r { animation: hb-cheer-r 0.9s ease-in-out infinite; }
+@keyframes hb-cheer-l { 0%, 100% { transform: rotate(140deg); } 50% { transform: rotate(160deg); } }
+@keyframes hb-cheer-r { 0%, 100% { transform: rotate(-140deg); } 50% { transform: rotate(-160deg); } }
+.hb.cheer .hb-float { animation: hb-hop 0.9s ease-in-out infinite; }
+@keyframes hb-hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+.hb-sparks path { transform-box: fill-box; transform-origin: center; animation: hb-spark 1.3s ease-in-out infinite; }
+.hb-sparks path:nth-child(2) { animation-delay: 0.4s; }
+.hb-sparks path:nth-child(3) { animation-delay: 0.8s; }
+@keyframes hb-spark { 0%, 100% { transform: scale(0.4); opacity: 0.3; } 50% { transform: scale(1.1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hb *, .dash-wave { animation: none !important; } }

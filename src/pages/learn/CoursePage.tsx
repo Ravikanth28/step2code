@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { pendingCount, useQuizState } from '@/lib/quizStore';
 import { StepTag } from '@/components/unlock/StepLock';
 import { moduleFinished, useStepOn, useUnlock } from '@/lib/unlock';
 import { Link } from 'react-router-dom';
-import { BookOpen, Check, ChevronDown, ChevronRight, Clock, Lock, PlayCircle } from 'lucide-react';
+import { BookOpen, Check, ChevronDown, ChevronRight, Clock, Lock, PlayCircle, RotateCcw } from 'lucide-react';
 import { ProgressBar } from '@/components/ui/Card';
 import { Robot } from '@/components/learn/Robot';
 import { allLessons, course } from '@/data/course';
@@ -11,6 +12,7 @@ import { LockTag } from '@/components/paywall/Paywall';
 import { lessonNeed } from '@/lib/access';
 
 export function CoursePage() {
+  const quiz = useQuizState();
   const { isDone } = useProgress();
   const stepOn = useStepOn();
   const { lock } = useUnlock();
@@ -92,6 +94,7 @@ export function CoursePage() {
           const isOpen = open.has(m.id);
           const isCurrent = nextLesson?.module.id === m.id;
           const modLock = locked ? null : lock({ kind: 'module', id: m.id });
+          const toFix = pendingCount(m.id, quiz);
           return (
             <section key={m.id} className={`card module ${locked ? 'locked' : ''} ${isOpen ? 'open' : ''}`}>
               <button className="module-head" onClick={() => toggle(m.id)} aria-expanded={isOpen} aria-controls={`mod-${m.id}`}>
@@ -100,6 +103,7 @@ export function CoursePage() {
                   <span className="module-title">
                     Module {m.number}: {m.title}
                     {isCurrent && <span className="badge badge-brand">Current</span>}
+                    {toFix > 0 && <span className="badge mreview-badge">{toFix} to fix</span>}
                   </span>
                   <span className="module-desc">{m.description}</span>
                   <span className="module-meta">
@@ -142,7 +146,20 @@ export function CoursePage() {
                       </Link>
                     );
                   })}
-                  {!locked && stepOn && !moduleFinished(m, isDone) && (
+                  {!locked && (toFix > 0 || (mDone === m.lessons.length && m.lessons.length > 0)) && (
+                    <Link to={`/app/learn/review/${m.id}`} className={`lesson-row mreview-row ${toFix ? '' : 'done'}`} tabIndex={isOpen ? 0 : -1}>
+                      <span className="idx">{toFix ? <RotateCcw /> : <Check />}</span>
+                      <div>
+                        <div className="t">Fix your mistakes: Module {m.number} review quiz</div>
+                        <div className="s">{toFix ? `${toFix} quiz question${toFix === 1 ? '' : 's'} you got wrong. Get ${toFix === 1 ? 'it' : 'them'} right${stepOn ? ' to open the next module' : ''}.` : 'Nothing to fix: every quiz answer is right.'}</div>
+                      </div>
+                      <span className="right">
+                        {toFix > 0 && <span className="badge mreview-badge">{toFix} to fix</span>}
+                        <ChevronRight />
+                      </span>
+                    </Link>
+                  )}
+                  {!locked && stepOn && !moduleFinished(m, isDone) && toFix === 0 && (
                     <Link to={`/app/learn/skip/${m.id}`} className="skip-link" tabIndex={isOpen ? 0 : -1}>
                       Already know Module {m.number}? Take the 5-question skip test →
                     </Link>

@@ -14,7 +14,7 @@ import type { PayRequest } from '@/components/pay/UpiPay';
  * "read" is remembered per account in this browser.
  */
 
-const DAILY_GOAL = 30;
+const DAILY_GOAL = 100;
 interface Note {
   id: string;
   icon: string;
@@ -94,7 +94,7 @@ export function NotificationBell() {
     const now = Date.now();
     // streak: it ends at midnight if nothing is done today
     if (streak > 0 && todayXp === 0) {
-      out.push({ id: `streak-${today}`, icon: '🔥', title: `Your ${streak}-day streak ends tonight`, text: `Do today's goal (${DAILY_GOAL} XP, about 10 minutes) to keep it going.`, to: '/app', at: now, tone: 'warn' });
+      out.push({ id: `streak-${today}`, icon: '🔥', title: `Your ${streak}-day streak ends tonight`, text: `Do today's goal (${DAILY_GOAL} XP, about 2 lessons) to keep it going.`, to: '/app', at: now, tone: 'warn' });
     } else if (streak === 0 && todayXp === 0 && xp > 0) {
       out.push({ id: `start-${today}`, icon: '🌱', title: 'Start a new streak today', text: 'One lesson or a few puzzles is enough.', to: '/app', at: now });
     } else if (todayXp > 0 && todayXp < DAILY_GOAL) {

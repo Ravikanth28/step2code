@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { mixedPairs } from '@/lib/utils';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, Clock, Eye, Lightbulb, Play, RotateCcw, Send, Trophy, X } from 'lucide-react';
 import { PageHeader } from '@/components/ui/Card';
@@ -83,7 +84,7 @@ function OutputCard({ q, onRight }: { q: OutputQ; onRight: () => void }) {
       <DCode code={q.code} />
       <b>What will this program print?</b>
       <div className="dbg-options">
-        {q.options.map((o, i) => (
+        {mixedPairs(q.options).map(([o, i]) => (
           <button
             key={o}
             className={`gym-choice dbg-opt ${pick !== null && i === q.answer ? 'right' : ''} ${pick === i && !ok ? 'wrong' : ''}`}
@@ -505,7 +506,7 @@ function MockQuestion({ m, answer, setAnswer, review }: { m: MockQ; answer?: num
         <DCode code={q.code} />
         <b>{m.cat === 'Output' ? 'What will this program print?' : (q as ReadItem).q}</b>
         <div className="dbg-options">
-          {q.options.map((o, i) => (
+          {mixedPairs(q.options).map(([o, i]) => (
             <button
               key={o}
               disabled={lock}

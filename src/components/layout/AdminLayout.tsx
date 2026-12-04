@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { HelpButton, TourHost } from '@/components/tour/Tour';
 import { adminTours } from '@/components/tour/tours';
 import { ThemeToggle } from '@/lib/theme';
@@ -28,6 +28,24 @@ export function AdminLayout() {
     window.scrollTo(0, 0);
   }, [pathname]);
 
+  // tours seen: kept on the server for admins, so a new or private browser window does not show them again
+  const tourKey = `s2c-tours:admin:${user.id}`;
+  const [toursReady, setToursReady] = useState(false);
+  useEffect(() => {
+    api<{ seen: string[] }>('/admin/me/tours')
+      .then((r) => {
+        try {
+          const local = JSON.parse(localStorage.getItem(tourKey) ?? '[]') as string[];
+          localStorage.setItem(tourKey, JSON.stringify(Array.from(new Set([...local, ...r.seen]))));
+        } catch {
+          /* storage blocked */
+        }
+      })
+      .catch(() => {})
+      .finally(() => setToursReady(true));
+  }, [tourKey]);
+  const saveTours = useCallback((seen: string[]) => void api('/admin/me/tours', { method: 'PUT', body: { seen } }).catch(() => {}), []);
+
   // red badge: how many UPI payments wait for approval (checked every minute and after each approve / reject)
   const [pending, setPending] = useState(0);
   useEffect(() => {
@@ -47,7 +65,7 @@ export function AdminLayout() {
   }, []);
 
   return (
-    <TourHost storeKey={`s2c-tours:admin:${user.id}`} pick={adminTours}>
+    <TourHost storeKey={tourKey} pick={adminTours} ready={toursReady} onSeen={saveTours}>
     <div className="app admin-app">
       <aside className={`sidebar ${open ? 'open' : ''}`} aria-label="Admin navigation">
         <Link to="/admin" className="admin-brand">

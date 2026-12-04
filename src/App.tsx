@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { ModuleReviewPage } from '@/pages/learn/ModuleReview';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { AdminGate, StudentGate } from '@/lib/session';
@@ -54,6 +55,7 @@ export function App() {
         <Route index element={<DashboardPage />} />
         <Route path="learn" element={<CoursePage />} />
         <Route path="learn/skip/:module" element={<SkipTestPage />} />
+        <Route path="learn/review/:module" element={<ModuleReviewPage />} />
         <Route path="learn/:slug" element={<GatedLesson />} />
         <Route path="logic" element={<LogicPage />} />
         <Route path="logic/daily" element={<LogicDailyPage />} />

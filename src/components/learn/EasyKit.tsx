@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { mixedPairs } from '@/lib/utils';
 import { BookOpenCheck, Check, ChevronLeft, ChevronRight, HelpCircle, Plus, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { highlight } from '@/lib/highlight';
 import { canSpeak as canSpeakFn, speak as speakText, stopSpeaking, useVoiceReady } from '@/lib/voice';
@@ -165,7 +166,7 @@ export function FillBlanks({
                     <option value="" disabled>
                       ?
                     </option>
-                    {seg.options.map((o) => (
+                    {mixedPairs(seg.options).map(([o]) => (
                       <option key={o} value={o}>
                         {o}
                       </option>

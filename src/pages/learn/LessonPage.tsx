@@ -1,11 +1,12 @@
 import { lazy, Suspense, useState, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
+import { LessonQuizCtx, pendingCount, useQuizState } from '@/lib/quizStore';
 import { LESSON_FILES } from './lessonFiles';
 import { ContentBoundary, ContentLoading } from '@/components/paywall/ContentBoundary';
 import { lessonNeed } from '@/lib/access';
 import { Confetti, Robot, RobotSays } from '@/components/learn/Robot';
 import { CourseContents, LessonSidebar } from '@/components/learn/LessonSidebar';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, CircleCheck, Clock, PanelRightOpen } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CircleCheck, Clock, PanelRightOpen, RotateCcw } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { allLessons, course, findLesson } from '@/data/course';
 import { useProgress } from '@/lib/progress';
@@ -569,6 +570,7 @@ const PANEL_KEY = 's2c-lesson-panel';
 export function LessonPage() {
   const { slug = '' } = useParams();
   const found = findLesson(slug);
+  const quiz = useQuizState();
   const { award, isDone } = useProgress();
   // The right-hand panel (module progress + lesson list) starts hidden so lessons get the full width.
   const [panelOpen, setPanelOpen] = useState(() => {
@@ -603,6 +605,7 @@ export function LessonPage() {
   const lessonNo = allLessons.filter((l) => l.module.id === lesson.module.id).findIndex((l) => l.slug === slug) + 1;
   const complete = () => award(`lesson-${slug}`, 30, `Lesson ${lessonNo} complete`);
   const moduleLessons = allLessons.filter((l) => l.module.id === lesson.module.id);
+  const toFix = pendingCount(lesson.module.id, quiz);
 
   return (
     <div className={`lesson-layout ${panelOpen ? 'panel-open' : 'panel-closed'}`}>
@@ -653,9 +656,24 @@ export function LessonPage() {
 
         <ContentBoundary key={slug} need={lessonNeed(slug)} what="This lesson">
           <Suspense fallback={<ContentLoading what="lesson" />}>
-            <Content complete={complete} />
+            <LessonQuizCtx.Provider value={{ slug, moduleId: lesson.module.id, moduleNumber: lesson.module.number, title: lesson.title }}>
+              <Content complete={complete} />
+            </LessonQuizCtx.Provider>
           </Suspense>
         </ContentBoundary>
+
+        {completed && toFix > 0 && (
+          <Link to={`/app/learn/review/${lesson.module.id}`} className="mreview-cta">
+            <RotateCcw aria-hidden />
+            <span>
+              <b>
+                Module {lesson.module.number} review: {toFix} quiz mistake{toFix === 1 ? '' : 's'} to fix
+              </b>
+              <small>{moduleLessons.every((l) => isDone(`lesson-${l.slug}`)) ? 'Fix them to finish the module.' : 'You can fix them now or at the end of the module.'}</small>
+            </span>
+            <ArrowRight aria-hidden />
+          </Link>
+        )}
 
         {completed && (
           <div className="complete-banner anim-pop">

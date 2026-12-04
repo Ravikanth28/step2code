@@ -164,7 +164,7 @@ export const useTour = () => useContext(Ctx);
  * pick(pathname) returns the tours for a page, in order: the first one not seen yet runs by itself.
  * storeKey keeps "seen" per account.
  */
-export function TourHost({ storeKey, pick, children }: { storeKey: string; pick: (path: string) => TourDef[]; children: ReactNode }) {
+export function TourHost({ storeKey, pick, children, ready = true, onSeen }: { storeKey: string; pick: (path: string) => TourDef[]; children: ReactNode; ready?: boolean; onSeen?: (ids: string[]) => void }) {
   const { pathname } = useLocation();
   const [running, setRunning] = useState<TourDef | null>(null);
   const tours = useMemo(() => pick(pathname), [pick, pathname]);
@@ -180,17 +180,19 @@ export function TourHost({ storeKey, pick, children }: { storeKey: string; pick:
   const markSeen = useCallback(
     (id: string) => {
       try {
-        localStorage.setItem(storeKey, JSON.stringify(Array.from(new Set([...seen(), id]))));
+        const ids = Array.from(new Set([...seen(), id]));
+        localStorage.setItem(storeKey, JSON.stringify(ids));
+        onSeen?.(ids);
       } catch {
         /* storage blocked: the tour may show again next time */
       }
     },
-    [storeKey, seen],
+    [storeKey, seen, onSeen],
   );
 
   // auto-start the first unseen tour of this page once its first target has appeared (lessons load lazily)
   useEffect(() => {
-    if (running) return;
+    if (running || !ready) return;
     const next = tours.find((t) => !seen().includes(t.id));
     if (!next) return;
     const first = next.steps.find((s) => !s.optional)?.target;
@@ -206,7 +208,7 @@ export function TourHost({ storeKey, pick, children }: { storeKey: string; pick:
       if (tries > 20) window.clearInterval(t);
     }, 300);
     return () => window.clearInterval(t);
-  }, [tours, running, seen]);
+  }, [tours, running, seen, ready]);
 
   const close = useCallback(() => {
     if (running) markSeen(running.id);

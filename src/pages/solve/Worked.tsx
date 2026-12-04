@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { mixedPairs } from '@/lib/utils';
 import { UnderstandPick } from './UnderstandPick';
 import { StepTag } from '@/components/unlock/StepLock';
 import { Link, useParams } from 'react-router-dom';
@@ -42,7 +43,7 @@ function YourTurn({ id, c }: { id: string; c: QuickCheck }) {
       <span className="we-turn-tag">Your turn</span>
       <b>{c.q}</b>
       <div className="gym-choices" style={{ justifyContent: 'flex-start' }}>
-        {c.options.map((o, i) => (
+        {mixedPairs(c.options).map(([o, i]) => (
           <button
             key={o}
             className={`gym-choice ${pick === i ? (ok ? 'right' : 'wrong') : ''}`}

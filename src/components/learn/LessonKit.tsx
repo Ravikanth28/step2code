@@ -1,4 +1,5 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { recordAnswer, useLessonQuiz, useQuizState } from '@/lib/quizStore';
 import { mixOrder } from '@/lib/utils';
 import { AlertTriangle, BookOpen, Check, CircleCheck, Lightbulb, Sparkles, XCircle } from 'lucide-react';
 import { Confetti, Robot, type RobotMood } from './Robot';
@@ -59,25 +60,59 @@ export interface QuizQuestion {
   explain: ReactNode;
 }
 
-/** End-of-lesson check. Calls onComplete when every question is answered correctly. */
+/**
+ * End-of-lesson check. ONE TRY per question: the first click is final, the right answer is then shown.
+ * Wrong answers are saved (as a snapshot of the question) for the module's "Fix your mistakes" quiz.
+ * Calls onComplete when every question has been answered, right or wrong.
+ */
 export function Quiz({ questions, onComplete }: { questions: QuizQuestion[]; onComplete: () => void }) {
-  const [picked, setPicked] = useState<(number | null)[]>(() => questions.map(() => null));
+  const ctx = useLessonQuiz();
+  const saved = useQuizState().answers[ctx?.slug ?? ''];
+  const [local, setLocal] = useState<(number | null)[]>(() => questions.map(() => null));
+  // with a lesson around it, the saved answers are the truth (a reload gives no second try)
+  const picked = ctx && saved && saved.length === questions.length ? saved : local;
   const [last, setLast] = useState<{ ok: boolean; n: number } | null>(null);
+  const answeredAll = picked.every((p) => p !== null);
   const correct = picked.filter((p, i) => p === questions[i].answer).length;
-  const allRight = correct === questions.length;
+  const allRight = answeredAll && correct === questions.length;
+  const missed = answeredAll ? questions.length - correct : 0;
+  const boxes = useRef<(HTMLDivElement | null)[]>([]);
   // mixed once per set of questions (the parent passes a new array on every render)
   const sig = questions.map((q) => q.options.join('|')).join('||');
   const order = useMemo(() => questions.map((q) => mixOrder(q.options)), [sig]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // answered earlier (or on another device) but the lesson is not marked done yet
+  const doneRef = useRef(false);
+  useEffect(() => {
+    if (answeredAll && !doneRef.current) {
+      doneRef.current = true;
+      onComplete();
+    }
+  }, [answeredAll, onComplete]);
+
   const pick = (qi: number, oi: number) => {
+    if (picked[qi] !== null) return; // one try only
+    const ok = oi === questions[qi].answer;
     const next = picked.map((p, i) => (i === qi ? oi : p));
-    setPicked(next);
-    setLast((l) => ({ ok: oi === questions[qi].answer, n: (l?.n ?? 0) + 1 }));
-    if (next.every((p, i) => p === questions[i].answer)) onComplete();
+    setLocal(next);
+    setLast((l) => ({ ok, n: (l?.n ?? 0) + 1 }));
+    if (ctx) {
+      const box = boxes.current[qi];
+      const html = (sel: string) => box?.querySelector(sel)?.innerHTML ?? '';
+      recordAnswer(ctx.slug, ctx.moduleId, qi, questions.length, oi, ok ? null : { lesson: ctx.slug, lessonTitle: ctx.title, q: html('.quiz-q-text'), code: html('.quiz-q-code') || undefined, options: questions[qi].options, answer: questions[qi].answer, explain: html('.quiz-explain-src') });
+    }
   };
 
-  const mood: RobotMood = allRight ? 'celebrate' : !last ? 'think' : last.ok ? 'happy' : 'sad';
-  const line = allRight ? 'All correct. Brilliant!' : !last ? 'Take your time. Read every option.' : last.ok ? 'Correct! Keep going.' : 'Not quite. Try again!';
+  const mood: RobotMood = allRight ? 'celebrate' : answeredAll ? 'happy' : !last ? 'think' : last.ok ? 'happy' : 'sad';
+  const line = allRight
+    ? 'All correct on the first try. Brilliant!'
+    : answeredAll
+      ? `Quiz done: ${correct} of ${questions.length} right. ${ctx ? `The ${missed} you missed ${missed === 1 ? 'is' : 'are'} saved for the Module ${ctx.moduleNumber} review: fix ${missed === 1 ? 'it' : 'them'} there.` : ''}`
+      : !last
+        ? 'One try per question, so read every option before you click.'
+        : last.ok
+          ? 'Correct! Keep going.'
+          : 'Not this time. The right answer is shown in green. Read why, then go on.';
 
   return (
     <div className="quiz" id="lesson-quiz">
@@ -92,41 +127,57 @@ export function Quiz({ questions, onComplete }: { questions: QuizQuestion[]; onC
           </div>
         </div>
         <span className={`badge ${allRight ? 'badge-success' : ''}`} style={{ alignSelf: 'center' }}>
-          {correct} / {questions.length} correct
+          {answeredAll ? `${correct} / ${questions.length} correct` : `${picked.filter((p) => p !== null).length} / ${questions.length} answered`}
         </span>
         {allRight && <Confetti key="quiz-done" />}
       </div>
+      <p className="quiz-rule text-xs">
+        <Lightbulb aria-hidden /> One try per question. Wrong answers come back in the module review quiz at the end of the module.
+      </p>
       {questions.map((q, qi) => {
         const p = picked[qi];
         const answered = p !== null;
         const right = p === q.answer;
         return (
-          <div className="quiz-q" key={qi}>
+          <div className="quiz-q" key={qi} ref={(el) => (boxes.current[qi] = el)}>
             <div className="quiz-q-title">
               <span className="quiz-num">{qi + 1}</span>
-              <div>{q.q}</div>
+              <div className="quiz-q-text">{q.q}</div>
             </div>
-            {q.code}
+            {q.code && <div className="quiz-q-code">{q.code}</div>}
             <div className="options" role="radiogroup">
               {order[qi].map((oi) => (
                 <button
                   key={oi}
                   role="radio"
                   aria-checked={p === oi}
-                  className={`option ${p === oi ? (right ? 'correct' : 'wrong') : ''}`}
+                  className={`option ${p === oi ? (right ? 'correct' : 'wrong') : answered && oi === q.answer ? 'correct show' : ''}`}
                   onClick={() => pick(qi, oi)}
-                  disabled={right}
+                  disabled={answered}
                 >
                   <span className="radio" />
                   <span className="opt-text">{q.options[oi]}</span>
                   {p === oi && (right ? <CircleCheck className="opt-icon ok" /> : <XCircle className="opt-icon bad" />)}
+                  {answered && !right && oi === q.answer && <CircleCheck className="opt-icon ok" />}
                 </button>
               ))}
+            </div>
+            <div className="quiz-explain-src" hidden>
+              {q.explain}
             </div>
             {answered && (
               <div className={`quiz-explain anim-fade-up ${right ? 'ok' : 'bad'}`} key={`${qi}-${p}`}>
                 {right ? <Check aria-hidden /> : <XCircle aria-hidden />}
-                <div>{right ? q.explain : 'Not quite. Read the question again and try another option.'}</div>
+                <div>
+                  {right ? (
+                    q.explain
+                  ) : (
+                    <>
+                      <b>The right answer is "{q.options[q.answer]}".</b> {q.explain}
+                      {ctx && <em className="quiz-saved"> Saved for your Module {ctx.moduleNumber} review.</em>}
+                    </>
+                  )}
+                </div>
               </div>
             )}
           </div>

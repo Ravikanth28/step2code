@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { pendingCount, useQuizState } from '@/lib/quizStore';
+import { course } from '@/data/course';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Brain, Bug, Crown, Flame, GraduationCap, Puzzle, Sparkles, Target, Trophy, Zap } from 'lucide-react';
+import { ArrowRight, Brain, Bug, Crown, Flame, GraduationCap, Puzzle, Sparkles, Target, Trophy, Zap, RotateCcw } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { BarChart, ProgressBars, Segmented } from '@/components/charts/Charts';
-import { CodeBlock } from '@/components/ui/CodeBlock';
+import { HeroBot } from '@/components/learn/HeroBot';
 import { dayOf, XP_PER_LEVEL } from '@/lib/progress';
 import { useStudent } from '@/lib/session';
 import { useStats, type Area } from '@/lib/stats';
@@ -12,19 +14,8 @@ import { PlanStatus } from './Pricing';
 import { PayNotice } from '@/components/pay/PayNotice';
 import { PRACTICE } from '@/data/practice';
 
-const DAILY_GOAL = 30;
+export const DAILY_GOAL = 100;
 const AREA_ICON = { course: GraduationCap, problems: Puzzle, logic: Brain, debug: Bug };
-
-function attendanceResult(attended: number, total: number) {
-  if (!(total > 0) || attended < 0 || attended > total) return null;
-  const pct = (attended / total) * 100;
-  if (pct >= 75) {
-    const skip = Math.floor(attended / 0.75 - total + 1e-9);
-    return { ok: true, pct, text: skip > 0 ? `You can skip ${skip} more class${skip > 1 ? 'es' : ''} and still stay at 75%.` : "You're right at 75%. Don't skip any class." };
-  }
-  const need = Math.ceil((0.75 * total - attended) / 0.25 - 1e-9);
-  return { ok: false, pct, text: `Attend the next ${need} classes in a row to reach 75%.` };
-}
 
 /** A progress ring (0–1). */
 export function Ring({ value, size = 64, stroke = 7, label }: { value: number; size?: number; stroke?: number; label?: string }) {
@@ -71,13 +62,6 @@ function AreaCard({ a }: { a: Area }) {
 export function DashboardPage() {
   const s = useStats();
   const { user, settings } = useStudent();
-  const [attended, setAttended] = useState(42);
-  const [total, setTotal] = useState(52);
-  const result = attendanceResult(attended, total);
-  const { award } = s;
-  useEffect(() => {
-    if (attended !== 42 || total !== 52) award('attendance', 5, 'Used your first program');
-  }, [attended, total, award]);
 
   const h = new Date().getHours();
   const hello = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
@@ -88,42 +72,43 @@ export function DashboardPage() {
   const AREA_COLOR = { course: 'var(--chart-1)', problems: 'var(--chart-2)', logic: 'var(--chart-4)', debug: 'var(--chart-3)' };
   const nextProblem = PRACTICE.find((p) => (s.practice[p.slug]?.done.length ?? 0) < 6);
   const brandNew = s.xp === 0;
+  const quiz = useQuizState();
+  const fixMod = course.find((m) => pendingCount(m.id, quiz) > 0);
 
   return (
     <div className="stack dash v2">
       <PayNotice />
-      <header className="dash-head">
-        <div className="dash-head-text">
-          <span className="dash-date">
-            {new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })} · <span className={`plan-chip ${user.plan}`}>{PLAN_NAME[user.plan]} plan</span>
-          </span>
+      <header className="dash-welcome">
+        <div className="dash-welcome-text">
+          <span className={`dash-welcome-plan ${user.plan}`}>{PLAN_NAME[user.plan]} plan</span>
           <h1>
-            {hello}, <span className="dash-name">{user.name.split(' ')[0]}</span>
+            {hello}, {user.name.split(' ')[0]} <span className="dash-wave" aria-hidden>👋</span>
           </h1>
-          <p>{brandNew ? 'Welcome to Step2Code. Start with the first lesson: it takes 10 minutes.' : s.streak > 1 ? `You are on a ${s.streak}-day streak. Keep it going today.` : 'A little practice every day beats a lot once a week.'}</p>
+          <p>{brandNew ? 'Welcome to Step2Code! Start with the first lesson: it takes about 10 minutes.' : s.streak > 1 ? `You are on a ${s.streak}-day streak. Keep it going today!` : 'A little practice every day beats a lot once a week.'}</p>
           <div className="dash-head-actions">
             {s.nextLesson ? (
-              <Link to={`/app/learn/${s.nextLesson.slug}`} className="btn btn-primary">
+              <Link to={`/app/learn/${s.nextLesson.slug}`} className="btn dash-welcome-btn">
                 {brandNew ? 'Start lesson 1' : 'Continue'}: {s.nextLesson.title} <ArrowRight />
               </Link>
             ) : (
-              <Link to="/app/debug" className="btn btn-primary">
+              <Link to="/app/debug" className="btn dash-welcome-btn">
                 Course finished. Try the Bug Hunt <ArrowRight />
               </Link>
             )}
-            <Link to="/app/logic/daily" className="btn btn-secondary">
+            <Link to="/app/logic/daily" className="btn dash-welcome-ghost">
               <Brain /> Daily workout
             </Link>
           </div>
         </div>
-        <div className="dash-goal-plain">
-          <Ring value={today / DAILY_GOAL} size={96} stroke={9} label={`Today's goal: ${today} of ${DAILY_GOAL} XP`} />
-          <span>
-            <b>Today&apos;s goal</b>
-            <small>
-              {Math.min(today, DAILY_GOAL)} of {DAILY_GOAL} XP{today >= DAILY_GOAL ? ' · done' : ''}
-            </small>
-          </span>
+        <div className="dash-welcome-bot">
+          <HeroBot cheer={today >= DAILY_GOAL} size={165} />
+        </div>
+        <div className={`dash-welcome-goal ${today >= DAILY_GOAL ? 'done' : ''}`}>
+          <Ring value={today / DAILY_GOAL} size={104} stroke={10} label={`Today's goal: ${today} of ${DAILY_GOAL} XP`} />
+          <b>Today&apos;s goal</b>
+          <small>
+            {Math.min(today, DAILY_GOAL)} / {DAILY_GOAL} XP{today >= DAILY_GOAL ? ' ✓ done!' : ''}
+          </small>
         </div>
       </header>
 
@@ -197,6 +182,16 @@ export function DashboardPage() {
           <h2 className="dash-h2">Up next</h2>
           <p className="dash-sub">One step in each area</p>
           <div className="dash-next">
+            {fixMod && (
+              <Link to={`/app/learn/review/${fixMod.id}`} className="dash-next-fix">
+                <RotateCcw />
+                <span>
+                  <b>Fix your mistakes: Module {fixMod.number}</b>
+                  <small>{pendingCount(fixMod.id, quiz)} quiz question{pendingCount(fixMod.id, quiz) === 1 ? '' : 's'} to get right</small>
+                </span>
+                <ArrowRight />
+              </Link>
+            )}
             {s.nextLesson && (
               <Link to={`/app/learn/${s.nextLesson.slug}`}>
                 <GraduationCap />
@@ -271,58 +266,6 @@ export function DashboardPage() {
             </Link>
           </section>
       )}
-
-      <div className="dash-grid one">
-          <Card title="Attendance calculator" subtitle="See what a few lines of C can do for you. Change the numbers.">
-            <div className="row">
-              <label className="field">
-                Classes attended
-                <input className="input input-sm" id="attended" type="number" min={0} value={attended} onChange={(e) => setAttended(Number(e.target.value))} />
-              </label>
-              <label className="field">
-                Total classes
-                <input className="input input-sm" id="total" type="number" min={1} value={total} onChange={(e) => setTotal(Number(e.target.value))} />
-              </label>
-            </div>
-            {result ? (
-              <div className={`result-box ${result.ok ? 'ok' : 'bad'}`} aria-live="polite">
-                <span className="big">{result.pct.toFixed(1)}%</span>
-                <span className="muted">{result.text}</span>
-              </div>
-            ) : (
-              <div className="result-box">Classes attended must be between 0 and the total.</div>
-            )}
-            <details>
-              <summary className="label" style={{ cursor: 'pointer' }}>
-                See the C code behind it
-              </summary>
-              <div style={{ marginTop: 12 }}>
-                <CodeBlock
-                  lang="c"
-                  lines={[
-                    '#include <stdio.h>',
-                    '',
-                    'int main() {',
-                    `    int attended = ${attended}, total = ${total};`,
-                    '    float pct = attended * 100.0 / total;',
-                    '    printf("%.1f%%\\n", pct);',
-                    '    if (pct >= 75) {',
-                    '        printf("You can skip %d classes\\n", (int)(attended / 0.75 - total));',
-                    '    } else {',
-                    '        int need = 0;',
-                    '        while ((attended + need) * 100 < 75 * (total + need)) {',
-                    '            need++;',
-                    '        }',
-                    '        printf("Attend %d more classes\\n", need);',
-                    '    }',
-                    '    return 0;',
-                    '}',
-                  ]}
-                />
-              </div>
-            </details>
-          </Card>
-      </div>
 
       {user.plan === 'premium' && (
         <p className="text-sm muted dash-thanks">

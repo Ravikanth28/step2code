@@ -48,7 +48,9 @@ export function StepTag({ t }: { t: UnlockTarget }) {
   );
 }
 const shortReason = (text: string) => {
-  const m = /Finish Module (\d+)/.exec(text);
+  const f = /mistakes? from Module (\d+)/i.exec(text);
+  if (f) return `Fix Module ${f[1]} mistakes`;
+  const m = /finish Module (\d+)/i.exec(text);
   if (m) return `After Module ${m[1]}`;
   return 'Finish previous lesson';
 };

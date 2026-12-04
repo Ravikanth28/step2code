@@ -1,5 +1,6 @@
 import { course } from '@/data/course';
 import { useProgress } from './progress';
+import { pendingCount, useQuizState } from './quizStore';
 import { useMaybeStudent } from './session';
 
 /**
@@ -50,8 +51,23 @@ export interface LockReason {
 const byNumber = (n: number) => course.find((m) => m.number === n);
 const firstOpenLesson = (m: (typeof course)[number], isDone: (id: string) => boolean) => m.lessons.find((l) => !isDone(`lesson-${l.slug}`)) ?? m.lessons[0];
 
-export function moduleFinished(m: (typeof course)[number], isDone: (id: string) => boolean) {
+/** Every lesson of the module is done (or the module was skipped with the skip test). */
+export function lessonsFinished(m: (typeof course)[number], isDone: (id: string) => boolean) {
   return isDone(`skip-${m.id}`) || (m.lessons.length > 0 && m.lessons.every((l) => isDone(`lesson-${l.slug}`)));
+}
+
+/** Finished = every lesson done AND every quiz mistake of the module fixed in its review quiz (or skipped with the skip test). */
+export function moduleFinished(m: (typeof course)[number], isDone: (id: string) => boolean) {
+  return isDone(`skip-${m.id}`) || (lessonsFinished(m, isDone) && pendingCount(m.id) === 0);
+}
+
+/** Where to go to finish a module: its next lesson, or its review quiz when only mistakes are left. */
+function finishLink(m: (typeof course)[number], isDone: (id: string) => boolean) {
+  if (lessonsFinished(m, isDone)) {
+    const n = pendingCount(m.id);
+    return { why: `fix your ${n} quiz mistake${n === 1 ? '' : 's'} from Module ${m.number}`, to: `/app/learn/review/${m.id}`, toLabel: `Fix Module ${m.number} mistakes` };
+  }
+  return { why: `finish Module ${m.number} (${m.title})`, to: `/app/learn/${firstOpenLesson(m, isDone).slug}`, toLabel: `Go to Module ${m.number}` };
 }
 
 /** The rules, without React: handy for working out what just opened. */
@@ -60,8 +76,9 @@ export function lockOf(t: UnlockTarget, isDone: (id: string) => boolean): LockRe
     if (n <= 0) return null;
     const m = byNumber(n);
     if (!m || moduleFinished(m, isDone)) return null;
-    const l = firstOpenLesson(m, isDone);
-    return { text: `Finish Module ${m.number} (${m.title}) to open ${what}.`, to: `/app/learn/${l.slug}`, toLabel: `Go to Module ${m.number}`, skipModule: m.id };
+    const f = finishLink(m, isDone);
+    const why = f.why.charAt(0).toUpperCase() + f.why.slice(1);
+    return { text: `${why} to open ${what}.`, to: f.to, toLabel: f.toLabel, skipModule: lessonsFinished(m, isDone) ? undefined : m.id };
   };
   switch (t.kind) {
     case 'module': {
@@ -69,7 +86,8 @@ export function lockOf(t: UnlockTarget, isDone: (id: string) => boolean): LockRe
       if (i <= 0) return null;
       const prev = course[i - 1];
       if (moduleFinished(prev, isDone)) return null;
-      return { text: `Finish Module ${prev.number} (${prev.title}) first. Then Module ${course[i].number} opens.`, to: `/app/learn/${firstOpenLesson(prev, isDone).slug}`, toLabel: `Go to Module ${prev.number}`, skipModule: course[i].id };
+      const f = finishLink(prev, isDone);
+      return { text: `First ${f.why}. Then Module ${course[i].number} opens.`, to: f.to, toLabel: f.toLabel, skipModule: course[i].id };
     }
     case 'lesson': {
       const m = course.find((x) => x.lessons.some((l) => l.slug === t.slug));
@@ -108,6 +126,7 @@ export function useStepOn(): boolean {
 export function useUnlock() {
   const on = useStepOn();
   const { isDone } = useProgress();
+  useQuizState(); // re-check when a mistake is fixed
   return { on, lock: (t: UnlockTarget) => (on ? lockOf(t, isDone) : null) };
 }
 
