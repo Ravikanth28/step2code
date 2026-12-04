@@ -832,6 +832,8 @@ async function serveStatic(req, res, url) {
     res.writeHead(403);
     return res.end();
   }
+  // a folder with a saved page (the free lessons, prerendered at build time for search engines) gets that page
+  if (existsSync(file) && statSync(file).isDirectory() && existsSync(join(file, 'index.html'))) file = join(file, 'index.html');
   if (!existsSync(file) || statSync(file).isDirectory()) file = join(DIST, 'index.html');
   const rel = file.slice(DIST.length + 1).split('\\').join('/');
   if (rel === 'content-gates.json') {

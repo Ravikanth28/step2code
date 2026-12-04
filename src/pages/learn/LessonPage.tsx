@@ -11,7 +11,7 @@ import { Card } from '@/components/ui/Card';
 import { allLessons, course, findLesson } from '@/data/course';
 import { useProgress } from '@/lib/progress';
 
-const INTROS: Record<string, ReactNode> = {
+export const INTROS: Record<string, ReactNode> = {
   'pointers-arrays': (
     <>
       An array is a row of boxes side by side. With a pointer you can <b>walk</b> along them. Let's see why a[i] is really *(a + i).
@@ -553,7 +553,7 @@ export interface LessonContentProps {
 /** Every lesson file, loaded only when it is opened. On the live site the server sends a paid lesson only to students whose plan includes it. */
 const LESSON_MODULES = import.meta.glob<Record<string, ComponentType<LessonContentProps>>>(['./lessons/**/*.tsx', '!./lessons/extras/**']);
 const lessonCache = new Map<string, LazyExoticComponent<ComponentType<LessonContentProps>>>();
-function lessonComponent(slug: string) {
+export function lessonComponent(slug: string) {
   const f = LESSON_FILES[slug];
   const load = f && LESSON_MODULES[`./lessons/${f.file}.tsx`];
   if (!f || !load) return null;

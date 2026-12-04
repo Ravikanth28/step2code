@@ -1,7 +1,9 @@
 import { useEffect, type ReactNode } from 'react';
 import { ThemeToggle } from '@/lib/theme';
 import { Link, NavLink } from 'react-router-dom';
-import { Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
+import { Github, Instagram, Linkedin, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
+
+const SOCIAL_ICON = { GitHub: Github, LinkedIn: Linkedin, Instagram: Instagram } as const;
 import { Logo } from '@/components/ui/Logo';
 import { LEGAL as L } from '@/data/legal';
 
@@ -325,6 +327,20 @@ export function ContactPage() {
           <span>{L.grievanceEmail}</span>
           <small>For privacy or data complaints. We answer within 48 hours.</small>
         </div>
+      </div>
+
+      <h2>Follow us</h2>
+      <div className="contact-grid">
+        {L.socials.map((s) => {
+          const Icon = SOCIAL_ICON[s.name];
+          return (
+            <a key={s.url} className="contact-card" href={s.url} target="_blank" rel="noopener me">
+              <Icon />
+              <b>{s.name}</b>
+              <span>{s.handle}</span>
+            </a>
+          );
+        })}
       </div>
 
       <h2>Before you write</h2>

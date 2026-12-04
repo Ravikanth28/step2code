@@ -58,7 +58,7 @@ const subscribe = (f: () => void) => {
 };
 
 export const quizState = () => state;
-export const useQuizState = () => useSyncExternalStore(subscribe, quizState);
+export const useQuizState = () => useSyncExternalStore(subscribe, quizState, quizState);
 
 /** Mistakes still to fix in a module. */
 export const pendingOf = (moduleId: string, s: State = state) => Object.entries(s.mistakes[moduleId] ?? {}).map(([id, m]) => ({ id, ...m }));

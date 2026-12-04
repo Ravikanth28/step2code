@@ -271,6 +271,9 @@ export function LandingPage() {
                 </>
               )}
             </div>
+            <Link to="/learn" className="lp-free-link">
+              Or read a free lesson first, no account needed <ArrowRight />
+            </Link>
             <div className="lp-trust">
               <span>
                 <Laptop /> Runs in the browser
@@ -614,6 +617,9 @@ export function LandingPage() {
             <div>
               <h4>Learn</h4>
               <ul>
+                <li>
+                  <Link to="/learn">Free C lessons</Link>
+                </li>
                 <li>
                   <a href="#method">The method</a>
                 </li>

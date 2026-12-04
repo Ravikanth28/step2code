@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { PublicLessonPage, PublicLessonsPage } from '@/pages/learn/PublicLesson';
 import { ModuleReviewPage } from '@/pages/learn/ModuleReview';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { AdminLayout } from '@/components/layout/AdminLayout';
@@ -42,6 +43,9 @@ export function App() {
       <Route path="/refund" element={<RefundPage />} />
       <Route path="/shipping" element={<ShippingPage />} />
       <Route path="/contact" element={<ContactPage />} />
+      {/* free sample lessons: no login, for visitors and Google */}
+      <Route path="/learn" element={<PublicLessonsPage />} />
+      <Route path="/learn/:slug" element={<PublicLessonPage />} />
 
       {/* student area: only a signed-in student */}
       <Route

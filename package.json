@@ -8,7 +8,7 @@
     "dev:web": "vite",
     "server": "node server/index.mjs",
     "start": "node server/index.mjs --prod",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/prerender.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
   },
