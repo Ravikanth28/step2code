@@ -364,3 +364,37 @@ input.gym-term.right, input.gym-term:disabled { border-style: solid; border-colo
 .we-spec-t td code { font-family: var(--font-body); font-size: 14px; background: none; padding: 0; color: inherit; white-space: pre-wrap; }
 .we-level.very.hard { background: #7a271a; color: #fff; }
 @media (max-width: 760px) { .we-spec { grid-template-columns: 1fr; } .we-spec-q { border-right: 0; border-bottom: 1px solid var(--gray-200); } }
+
+/* ---------- problem step 1: read → how to think → you pick → check ---------- */
+.up { display: grid; gap: 14px; }
+.up-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.up-steps li { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 5px; border-radius: 999px; border: 1px solid var(--gray-200); background: var(--surface); font-size: 13px; font-weight: 600; color: var(--gray-500); }
+.up-steps li span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--gray-100); font-size: 12px; }
+.up-steps li span svg { width: 13px; height: 13px; }
+.up-steps li.cur { border-color: var(--accent); color: var(--gray-900); }
+.up-steps li.cur span { background: var(--accent); color: #fff; }
+.up-steps li.done { color: var(--success-700); }
+.up-steps li.done span { background: var(--success-100); color: var(--success-700); }
+.up-card { display: grid; gap: 14px; padding: 16px; border: 1px solid var(--gray-200); border-radius: 14px; background: var(--surface); animation: up-in 0.35s ease; }
+@keyframes up-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.up-say { display: flex; align-items: center; gap: 12px; }
+.up-say p { margin: 0; color: var(--gray-700); }
+.up-say > :first-child { flex: none; }
+.up-question { margin: 0; font-size: 1.1rem; line-height: 1.85; padding: 14px 16px; border-left: 4px solid var(--brand-500); background: var(--gray-25); border-radius: 0 10px 10px 0; }
+.up-question span { transition: background 0.25s; border-radius: 4px; }
+.up-question span.reading { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.up-actions { gap: 10px; flex-wrap: wrap; align-items: center; }
+.up-rules { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.up-rule { display: grid; gap: 4px; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--gray-200); animation: up-in 0.4s ease both; }
+.up-rule:nth-child(2) { animation-delay: 0.25s; }
+.up-rule:nth-child(3) { animation-delay: 0.5s; }
+.up-rule span { font-size: 14px; color: var(--gray-700); }
+.up-rule.k-in { border-color: var(--brand-600); background: var(--brand-50); }
+.up-rule.k-out { border-color: var(--success-600); background: var(--success-50); }
+.up-rule.k-no { border-color: var(--gray-400); background: var(--gray-25); }
+.up-tip { margin: 0; }
+.up-story { padding: 4px 2px; }
+.up-wrong { display: inline-flex; align-items: center; gap: 6px; color: var(--error-700); }
+.up-wrong svg, .up-right svg { width: 16px; height: 16px; }
+.up-right { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--success-700); }
+@media (max-width: 640px) { .up-card { padding: 12px; } .up-question { font-size: 1rem; } .up-say > :first-child { width: 44px; } }

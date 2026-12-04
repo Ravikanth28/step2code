@@ -117,6 +117,7 @@ alter table public.settings add column if not exists upi_name text;
 -- Step2Code update 5: the admin can show or hide the "Demo student" button.
 -- Run ONCE in Supabase → SQL Editor (safe to run again).
 alter table public.settings add column if not exists demo_student boolean not null default true;
+alter table public.settings add column if not exists demo_admin boolean not null default true;
 
 -- 006: step-by-step unlocking (admin switch + per-student exceptions)
 -- on: the main switch for every student. users: { "<student id>": "open" | "steps" } for exceptions.

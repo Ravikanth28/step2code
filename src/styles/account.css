@@ -997,6 +997,25 @@
 .adm-unlock { width: auto; min-width: 150px; padding: 5px 8px; font-size: 13px; }
 .adm-unlock.open { border-color: var(--success-600); }
 .adm-unlock.steps { border-color: var(--brand-500); }
+.adm-unlock-seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--gray-100); border: 1px solid var(--gray-200); white-space: nowrap; }
+.adm-unlock-seg button { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 0; border-radius: 7px; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--gray-600); cursor: pointer; transition: background 0.15s, color 0.15s; }
+.adm-unlock-seg button:hover:not(.on):not(:disabled) { color: var(--gray-900); background: var(--surface); }
+.adm-unlock-seg button small { font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--gray-200); color: var(--gray-600); }
+.adm-unlock-seg button.on { background: var(--surface); color: var(--gray-900); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+.adm-unlock-seg button.open.on { background: var(--success-600); color: #fff; }
+.adm-unlock-seg button.steps.on { background: var(--brand-600); color: #fff; }
+.adm-unlock-seg button:disabled { opacity: 0.6; cursor: wait; }
+.demo-rows { display: grid; gap: 8px; }
+.demo-row-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--gray-200); background: var(--gray-25); }
+.demo-row-item > svg { width: 20px; height: 20px; color: var(--gray-500); }
+.demo-row-item.on > svg { color: var(--success-600); }
+.demo-row-item p { margin: 2px 0 0; }
+.demo-state { font-size: 10.5px; font-weight: 800; letter-spacing: 0.05em; padding: 2px 7px; border-radius: 999px; background: var(--gray-200); color: var(--gray-600); margin-left: 4px; vertical-align: 2px; }
+.demo-state.on { background: var(--success-100); color: var(--success-700); }
+.demo-note { margin: 0; }
+.adm-confirm-pw { margin-top: 10px; padding: 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); background: var(--accent-soft); }
+.adm-confirm-pw > span { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.adm-confirm-pw > span svg { width: 15px; height: 15px; color: var(--accent); }
 
 /* guided tours */
 .tour { position: fixed; inset: 0; z-index: 90; }

@@ -63,13 +63,14 @@ export async function jsonStore(dataDir) {
       return true;
     },
     async getSettings() {
-      return { ...db.settings, upi: db.settings.upi ?? { id: '', name: '' }, upiReady: true, demoStudent: db.settings.demoStudent !== false, demoSwitchReady: true, unlock: db.settings.unlock ?? { on: false, users: {} }, unlockReady: true };
+      return { ...db.settings, upi: db.settings.upi ?? { id: '', name: '' }, upiReady: true, demoStudent: db.settings.demoStudent !== false, demoSwitchReady: true, demoAdmin: db.settings.demoAdmin !== false, demoAdminSwitchReady: true, unlock: db.settings.unlock ?? { on: false, users: {} }, unlockReady: true };
     },
     async setSettings(patch) {
       if (typeof patch.paywall === 'boolean') db.settings.paywall = patch.paywall;
       if (patch.prices) db.settings.prices = patch.prices;
       if (patch.upi) db.settings.upi = { id: patch.upi.id ?? '', name: patch.upi.name ?? '' };
       if (typeof patch.demoStudent === 'boolean') db.settings.demoStudent = patch.demoStudent;
+      if (typeof patch.demoAdmin === 'boolean') db.settings.demoAdmin = patch.demoAdmin;
       if (patch.unlock) db.settings.unlock = patch.unlock;
       save();
       return this.getSettings();

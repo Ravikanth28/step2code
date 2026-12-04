@@ -99,7 +99,7 @@ export async function supabaseStore({ url, publishableKey, secretKey }) {
     secret = crypto.randomBytes(32).toString('hex');
     await rest('settings?id=eq.1', { method: 'PATCH', body: { session_secret: secret } });
   }
-  const pubSettings = (s) => ({ paywall: s.paywall, prices: { basic: s.price_basic, premium: s.price_premium }, upi: { id: s.upi_id ?? '', name: s.upi_name ?? '' }, upiReady: 'upi_id' in s, demoStudent: s.demo_student !== false, demoSwitchReady: 'demo_student' in s, unlock: s.unlock ?? { on: false, users: {} }, unlockReady: 'unlock' in s });
+  const pubSettings = (s) => ({ paywall: s.paywall, prices: { basic: s.price_basic, premium: s.price_premium }, upi: { id: s.upi_id ?? '', name: s.upi_name ?? '' }, upiReady: 'upi_id' in s, demoStudent: s.demo_student !== false, demoSwitchReady: 'demo_student' in s, demoAdmin: s.demo_admin !== false, demoAdminSwitchReady: 'demo_admin' in s, unlock: s.unlock ?? { on: false, users: {} }, unlockReady: 'unlock' in s });
   /** Errors that mean update 004 was not run yet (missing column or old status rule). */
   const is004Missing = (e) => e?.code === 'PGRST204' || e?.code === '42703' || e?.code === '23514' || /upi_id|utr|decided_|status_check/.test(e?.message ?? '');
   let settings = pubSettings(settingsRow);
@@ -143,6 +143,7 @@ export async function supabaseStore({ url, publishableKey, secretKey }) {
       if (patch.prices) Object.assign(body, { price_basic: patch.prices.basic, price_premium: patch.prices.premium });
       if (patch.upi) Object.assign(body, { upi_id: patch.upi.id || null, upi_name: patch.upi.name || null });
       if (typeof patch.demoStudent === 'boolean') body.demo_student = patch.demoStudent;
+      if (typeof patch.demoAdmin === 'boolean') body.demo_admin = patch.demoAdmin;
       if (patch.unlock) body.unlock = patch.unlock;
       let row;
       try {
@@ -150,6 +151,8 @@ export async function supabaseStore({ url, publishableKey, secretKey }) {
       } catch (e) {
         if (typeof patch.demoStudent === 'boolean' && (e?.code === 'PGRST204' || /demo_student/.test(e?.message ?? '')))
           throw Object.assign(new Error('This switch needs database update 005. Run server/supabase/005_demo_switch.sql in Supabase, then try again.'), { status: 503, public: true });
+        if (typeof patch.demoAdmin === 'boolean' && (e?.code === 'PGRST204' || /demo_admin/.test(e?.message ?? '')))
+          throw Object.assign(new Error('This switch needs database update 007. Run server/supabase/007_demo_admin_switch.sql in Supabase, then try again.'), { status: 503, public: true });
         if (patch.unlock && (e?.code === 'PGRST204' || /unlock/.test(e?.message ?? '')))
           throw Object.assign(new Error('Step-by-step unlocking needs database update 006. Run server/supabase/006_unlock.sql in Supabase, then try again.'), { status: 503, public: true });
         if (patch.upi && is004Missing(e)) throw Object.assign(new Error('UPI payments need database update 004. Ask the platform owner to run server/supabase/004_upi_requests.sql in Supabase.'), { status: 503, public: true });

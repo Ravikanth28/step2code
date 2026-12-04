@@ -23,14 +23,23 @@ function UnlockCell({ s, mainOn, ready, onSaved }: { s: Student; mainOn: boolean
     }
   };
   if (!ready) return <small className="muted" title="Run server/supabase/006_unlock.sql in Supabase">needs update 006</small>;
+  const OPTS: { m: UnlockMode; label: string; tip: string }[] = [
+    { m: 'default', label: 'Auto', tip: `Follows the main switch above (now: ${mainOn ? 'one by one' : 'all open'})` },
+    { m: 'open', label: 'All open', tip: 'Everything in the plan is open, in any order' },
+    { m: 'steps', label: 'One by one', tip: 'Lessons open one after another, like a game' },
+  ];
   return (
-    <select className={`input adm-unlock ${mode}`} value={mode} disabled={busy} onChange={(e) => void change(e.target.value as UnlockMode)} aria-label={`Unlocking for ${s.name}`}>
-      <option value="default">Normal ({mainOn ? 'one by one' : 'all open'})</option>
-      <option value="open">All open</option>
-      <option value="steps">One by one</option>
-    </select>
+    <div className="adm-unlock-seg" role="radiogroup" aria-label={`Unlocking for ${s.name}`}>
+      {OPTS.map((o) => (
+        <button key={o.m} type="button" role="radio" aria-checked={mode === o.m} title={o.tip} disabled={busy} className={`${o.m} ${mode === o.m ? 'on' : ''}`} onClick={() => mode !== o.m && void change(o.m)}>
+          {o.label}
+          {o.m === 'default' && <small>{mainOn ? '1 by 1' : 'open'}</small>}
+        </button>
+      ))}
+    </div>
   );
 }
+
 type Payment = { id: string; plan: Plan; amount: number; from: Plan; paidAt: number; validUntil: number | null };
 type Filter = 'all' | 'free' | 'basic' | 'premium' | 'soon' | 'ended';
 type Validity = 'keep' | '3' | '6' | '12' | 'custom' | 'none';
@@ -90,6 +99,7 @@ function StudentPanel({ student, onClose, onSaved }: { student: Student | null; 
   const [err, setErr] = useState('');
   const [payments, setPayments] = useState<Payment[] | null>(null);
   const [pw, setPw] = useState('');
+  const [adminPw, setAdminPw] = useState('');
   const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
 
@@ -122,7 +132,7 @@ function StudentPanel({ student, onClose, onSaved }: { student: Student | null; 
       if (editing) {
         const fields = { name: f.name, email: f.email, college: f.college, department: f.department, year: f.year };
         const planChanged = plan !== startPlan || validity !== 'keep';
-        const r = await api<{ student: Student }>(`/admin/students/${student.id}`, { method: 'PUT', body: { ...fields, ...(planChanged ? pb : {}) } });
+        const r = await api<{ student: Student }>(`/admin/students/${student.id}`, { method: 'PUT', body: { ...fields, ...(planChanged ? { ...pb, adminPassword: adminPw } : {}) } });
         onSaved({ ...student, ...r.student }, false);
       } else {
         const r = await api<{ student: Student }>('/admin/students', { body: { ...f, ...pb } });
@@ -237,6 +247,15 @@ function StudentPanel({ student, onClose, onSaved }: { student: Student | null; 
             <div className="adm-preview">
               <CalendarClock /> {preview}
             </div>
+            {editing && (plan !== startPlan || validity !== 'keep') && (
+              <label className="field adm-confirm-pw">
+                <span>
+                  <Lock aria-hidden /> Your admin password (needed to change a plan)
+                </span>
+                <input className="input" type="password" autoComplete="current-password" value={adminPw} onChange={(e) => setAdminPw(e.target.value)} placeholder="Type your own admin password" required />
+                <small className="muted">This stops plan changes by mistake. Approved a payment by mistake? Pick the right plan here and save.</small>
+              </label>
+            )}
           </fieldset>
 
           {!editing ? (

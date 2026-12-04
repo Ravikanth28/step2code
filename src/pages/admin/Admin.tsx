@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BadgeIndianRupee, Brain, Bug, Check, Crown, GraduationCap, IndianRupee, Lock, LockOpen, Puzzle, Sparkles, UserCheck, Users } from 'lucide-react';
+import { BadgeIndianRupee, Brain, Bug, Check, Crown, GraduationCap, IndianRupee, Lock, LockOpen, Puzzle, ShieldCheck, Sparkles, UserCheck, Users } from 'lucide-react';
 import { PageHeader } from '@/components/ui/Card';
 import { AreaChart, BarChart, Donut } from '@/components/charts/Charts';
 import { api, initials, PLAN_NAME, type Plan, type Settings } from '@/lib/api';
@@ -313,43 +313,75 @@ export function AdminDashboard() {
   );
 }
 
-/** The admin decides whether visitors see the "Demo student" button on the login page. */
+/** The admin decides which demo buttons visitors see on the login page: Demo student and Demo admin. */
 function DemoStudentSwitch({ settings, onChange }: { settings: Settings; onChange: (s: Settings) => void }) {
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'' | 'student' | 'admin'>('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const on = settings.demoStudent !== false;
-  const toggle = async () => {
-    setBusy(true);
+  const student = settings.demoStudent !== false;
+  const admin = settings.demoAdmin !== false;
+  const adminPossible = settings.features?.demoAdminServer ?? settings.features?.demoAdmin ?? false;
+  const toggle = async (who: 'student' | 'admin') => {
+    const now = who === 'student' ? student : admin;
+    setBusy(who);
     setMsg(null);
     try {
-      const r = await api<{ settings: Settings }>('/admin/settings', { method: 'PUT', body: { demoStudent: !on } });
+      const r = await api<{ settings: Settings }>('/admin/settings', { method: 'PUT', body: who === 'student' ? { demoStudent: !now } : { demoAdmin: !now } });
       onChange(r.settings);
-      setMsg({ ok: true, text: !on ? 'The Demo student button is back on the login page.' : 'Demo student is hidden and switched off. Anyone using it now is logged out.' });
+      const name = who === 'student' ? 'Demo student' : 'Demo admin';
+      setMsg({ ok: true, text: !now ? `The ${name} button is back on the login page.` : `${name} is hidden and switched off. Anyone using it now is logged out.` });
     } catch (e) {
       setMsg({ ok: false, text: (e as Error).message });
     } finally {
-      setBusy(false);
+      setBusy('');
     }
   };
+  const rows: { who: 'student' | 'admin'; on: boolean; title: string; onText: string; offText: string; ready: boolean; need: string; icon: typeof UserCheck }[] = [
+    { who: 'student', on: student, title: 'Demo student', onText: 'Visitors can press "Demo student" and try the app without signing up. Everyone shares this one account.', offText: 'The Demo student button is hidden and the account cannot be used.', ready: settings.demoSwitchReady !== false, need: '005', icon: UserCheck },
+  ];
+  if (adminPossible)
+    rows.push({
+      who: 'admin',
+      on: admin,
+      title: 'Demo admin',
+      onText: settings.features?.demoAdminPassword ? 'Visitors see "Demo admin". It still asks for the demo admin password, so only people you give it to can enter.' : 'Visitors can press "Demo admin" and look around the admin area.',
+      offText: 'The Demo admin button is hidden and the account cannot be used.',
+      ready: settings.demoAdminSwitchReady !== false,
+      need: '007',
+      icon: ShieldCheck,
+    });
   return (
-    <section className={`card demo-switch ${on ? 'on' : ''}`}>
+    <section className="card demo-switch">
       <div className="demo-switch-head">
-        <span className={`adm-stat-icon ${on ? 'green' : 'red'}`}>
+        <span className={`adm-stat-icon ${student || (adminPossible && admin) ? 'green' : 'red'}`}>
           <UserCheck />
         </span>
         <div>
-          <h3>Demo student account</h3>
-          <p className="muted text-sm">
-            {on ? 'ON: visitors can press "Demo student" on the login page and try the app without signing up. Everyone shares this one account.' : 'OFF: the Demo student button is hidden and the account cannot be used.'}
-          </p>
+          <h3>Demo accounts</h3>
+          <p className="muted text-sm">Choose which "try it" buttons show on the login page.</p>
         </div>
-        {settings.demoSwitchReady === false ? (
-          <span className="ops-pill amber" title="Run server/supabase/005_demo_switch.sql in Supabase">needs update 005</span>
-        ) : (
-          <button className={`switch ${on ? 'on' : ''}`} role="switch" aria-checked={on} aria-label="Demo student account" disabled={busy} onClick={() => void toggle()}>
-            <span />
-          </button>
-        )}
+      </div>
+      <div className="demo-rows">
+        {rows.map((r) => (
+          <div key={r.who} className={`demo-row-item ${r.on ? 'on' : ''}`}>
+            <r.icon aria-hidden />
+            <div>
+              <b>
+                {r.title} <span className={`demo-state ${r.on ? 'on' : ''}`}>{r.on ? 'ON' : 'OFF'}</span>
+              </b>
+              <p className="muted text-sm">{r.on ? r.onText : r.offText}</p>
+            </div>
+            {r.ready ? (
+              <button className={`switch ${r.on ? 'on' : ''}`} role="switch" aria-checked={r.on} aria-label={`${r.title} account`} disabled={!!busy} onClick={() => void toggle(r.who)}>
+                <span />
+              </button>
+            ) : (
+              <span className="ops-pill amber" title={`Run the database update ${r.need} in Supabase`}>
+                needs update {r.need}
+              </span>
+            )}
+          </div>
+        ))}
+        {!adminPossible && <p className="muted text-sm demo-note">Demo admin is off on the server. Set DEMO_ADMIN_PASSWORD on Render to offer it.</p>}
       </div>
       {msg && <div className={msg.ok ? 'adm-ok' : 'auth-error'}>{msg.text}</div>}
     </section>

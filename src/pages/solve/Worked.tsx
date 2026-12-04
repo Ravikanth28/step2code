@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { UnderstandPick } from './UnderstandPick';
 import { StepTag } from '@/components/unlock/StepLock';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react';
@@ -493,7 +494,7 @@ function WorkedInner({ w }: { w: WorkedExample }) {
         </h2>
         {step === 0 && w.spec && <SpecCard spec={w.spec} />}
         {step === 0 && w.problem && <ProblemCard problem={w.problem} />}
-        {step === 0 && <UnderstandScene story={w.story} />}
+        {step === 0 && <UnderstandPick story={w.story} allowSkip />}
         {step === 1 && <HandScene hand={w.hand} />}
         {step === 2 && w.approaches && <Approaches list={w.approaches} />}
         {step === 2 && <PlanScene w={w} />}

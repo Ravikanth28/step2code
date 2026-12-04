@@ -158,9 +158,18 @@ const samePassword = (a, b) => {
   const y = crypto.createHash('sha256').update(String(b)).digest();
   return crypto.timingSafeEqual(x, y);
 };
+/** Big changes (a student's plan) need the admin to type their own password again. */
+async function adminPasswordOk(a, pw) {
+  pw = String(pw ?? '');
+  if (!pw) return false;
+  if (a.demo) return DEMO_ADMIN_PASSWORD ? samePassword(pw, DEMO_ADMIN_PASSWORD) : !PROD; // local demo admin without a password: any text
+  const u = await store.login({ role: 'admin', email: a.email, password: pw }).catch(() => null);
+  return !!u && u.id === a.id;
+}
+
 /** Is the demo account for this role usable right now? (demo student: also the admin's switch) */
 async function demoAllowed(role) {
-  if (role === 'admin') return FEATURES.demoAdmin || !!DEMO_ADMIN_PASSWORD;
+  if (role === 'admin') return (FEATURES.demoAdmin || !!DEMO_ADMIN_PASSWORD) && (await store.getSettings()).demoAdmin !== false;
   return FEATURES.demoStudent && (await store.getSettings()).demoStudent !== false;
 }
 /**
@@ -189,7 +198,7 @@ async function resetProgress(userId, at) {
 const resetAtOf = (blob) => Number(blob?.['s2c-reset'] ?? 0) || 0;
 const publicSettings = async () => {
   const s = await store.getSettings();
-  return { ...s, unlock: { on: unlockOf(s).on }, unlockReady: s.unlockReady !== false, features: { ...FEATURES, demoStudent: FEATURES.demoStudent && s.demoStudent !== false, demoAdmin: FEATURES.demoAdmin || !!DEMO_ADMIN_PASSWORD, demoAdminPassword: !!DEMO_ADMIN_PASSWORD }, planMonths: PLAN_MONTHS };
+  return { ...s, unlock: { on: unlockOf(s).on }, unlockReady: s.unlockReady !== false, features: { ...FEATURES, demoStudent: FEATURES.demoStudent && s.demoStudent !== false, demoAdmin: (FEATURES.demoAdmin || !!DEMO_ADMIN_PASSWORD) && s.demoAdmin !== false, demoAdminServer: FEATURES.demoAdmin || !!DEMO_ADMIN_PASSWORD, demoAdminPassword: !!DEMO_ADMIN_PASSWORD }, planMonths: PLAN_MONTHS };
 };
 
 /**
@@ -724,6 +733,10 @@ async function api(req, res, url) {
       }
       if (method === 'PUT') {
         const b = await readBody(req);
+        if (b.plan !== undefined && !(await adminPasswordOk(a, b.adminPassword))) {
+          audit(req, 'plan.change_denied', { user: a, target: s.email, details: { reason: b.adminPassword ? 'wrong admin password' : 'no admin password' } });
+          return fail(res, 403, b.adminPassword ? 'That is not your admin password. Nothing was changed.' : 'Type your admin password to change a plan.');
+        }
         let cur = s;
         const fields = {};
         for (const k of ['name', 'email', 'college', 'year', 'department']) if (b[k] !== undefined) fields[k] = b[k];
@@ -765,9 +778,13 @@ async function api(req, res, url) {
         patch.upi = { id, name };
       }
       if (typeof b.demoStudent === 'boolean') patch.demoStudent = b.demoStudent;
+      if (typeof b.demoAdmin === 'boolean') {
+        if (a.demo && !b.demoAdmin) return fail(res, 400, 'You are signed in as the demo admin. Log in with your own admin account to switch the demo admin off.');
+        patch.demoAdmin = b.demoAdmin;
+      }
       const before = await store.getSettings();
       await store.setSettings(patch);
-      audit(req, 'settings.change', { user: a, target: 'settings', details: { before: { paywall: before.paywall, prices: before.prices, upi: before.upi?.id || null, demoStudent: before.demoStudent !== false }, after: patch } });
+      audit(req, 'settings.change', { user: a, target: 'settings', details: { before: { paywall: before.paywall, prices: before.prices, upi: before.upi?.id || null, demoStudent: before.demoStudent !== false, demoAdmin: before.demoAdmin !== false }, after: patch } });
       return send(res, 200, { settings: await publicSettings() });
     }
   }

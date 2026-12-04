@@ -16,7 +16,8 @@ import { LISTS } from '@/content/lists';
 import { Loaded } from '@/content/Loaded';
 import { practiceNeed } from '@/lib/access';
 import { STEPS } from '@/data/worked';
-import { HandScene, parseStory, UnderstandScene } from './Worked';
+import { HandScene, parseStory } from './Worked';
+import { UnderstandPick } from './UnderstandPick';
 
 const STEP_XP = [10, 10, 10, 10, 30, 10];
 const norm = (s: string) => s.replace(/\s+/g, ' ').trim();
@@ -37,60 +38,6 @@ function runTests(p: Practice, code: string[]) {
     const error = last?.kind === 'error' ? last.note.replace(/^Error: /, '') : undefined;
     return { ...t, pass: !error && norm(out).includes(norm(t.expect)), got: error ? `Error: ${error}` : out.trim().split('\n').slice(-1)[0] ?? '' };
   });
-}
-
-// ---------------------------------------------------------------- step 1: sort the details
-function UnderstandStep({ p, onPass, passed }: { p: Practice; onPass: () => void; passed: boolean }) {
-  const marks = useMemo(() => parseStory(p.story).filter((s) => s.kind), [p.story]);
-  const [pick, setPick] = useState<Record<number, 'in' | 'out' | 'no'>>({});
-  const [checked, setChecked] = useState(false);
-  const allOk = marks.every((m) => pick[m.k!] === m.kind);
-  const LABEL = { in: 'Input', out: 'Output', no: 'Not needed' } as const;
-  return (
-    <div className="stack-sm" style={{ gap: 12 }}>
-      <p className="text-sm muted">For every detail of the question, decide: is it an <b>input</b> (the answer depends on it), the <b>output</b> (what we must print), or <b>not needed</b>?</p>
-      <div className="pr-sort">
-        {marks.map((m) => {
-          const k = m.k!;
-          const state = checked && pick[k] ? (pick[k] === m.kind ? 'ok' : 'bad') : '';
-          return (
-            <div key={k} className={`pr-sort-row ${state}`}>
-              <span className="pr-detail">"{m.text}"</span>
-              <div className="seg">
-                {(['in', 'out', 'no'] as const).map((c) => (
-                  <button
-                    key={c}
-                    className={pick[k] === c ? 'on' : ''}
-                    onClick={() => {
-                      setPick((prev) => ({ ...prev, [k]: c }));
-                      setChecked(false);
-                    }}
-                  >
-                    {LABEL[c]}
-                  </button>
-                ))}
-              </div>
-              {state && <span className={`pr-why ${state}`}>{state === 'ok' ? '✓ ' : '✗ '}{state === 'ok' ? m.why : 'Not this one. Ask: would the answer change if this changed?'}</span>}
-            </div>
-          );
-        })}
-      </div>
-      <div className="row">
-        <button
-          className="btn btn-primary"
-          disabled={Object.keys(pick).length < marks.length}
-          onClick={() => {
-            setChecked(true);
-            if (allOk) onPass();
-          }}
-        >
-          Check
-        </button>
-        {Object.keys(pick).length < marks.length && <span className="text-sm muted">Choose for every detail first.</span>}
-      </div>
-      {(passed || (checked && allOk)) && <UnderstandScene story={p.story} />}
-    </div>
-  );
 }
 
 // ---------------------------------------------------------------- step 2: by hand
@@ -495,7 +442,7 @@ function PracticeInner({ slug, p }: { slug: string; p: Practice }) {
             </h2>
             <span className="badge badge-brand">+{STEP_XP[step]} XP</span>
           </div>
-          {step === 0 && <UnderstandStep p={p} onPass={() => pass(0)} passed={st.done.includes(0)} />}
+          {step === 0 && <UnderstandPick story={p.story} onPass={() => pass(0)} passed={st.done.includes(0)} />}
           {step === 1 && <HandStep p={p} onPass={() => pass(1)} passed={st.done.includes(1)} />}
           {step === 2 && <PlanStep p={p} onPass={() => pass(2)} passed={st.done.includes(2)} />}
           {step === 3 && <EdgeStep p={p} onPass={() => pass(3)} />}

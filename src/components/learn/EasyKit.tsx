@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BookOpenCheck, Check, ChevronLeft, ChevronRight, HelpCircle, Plus, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { highlight } from '@/lib/highlight';
+import { canSpeak as canSpeakFn, speak as speakText, stopSpeaking, useVoiceReady } from '@/lib/voice';
 import { useProgress } from '@/lib/progress';
 import { Confetti, Robot, type RobotMood } from './Robot';
 
@@ -22,10 +23,11 @@ export function StoryMode({ id, panels }: { id: string; panels: StoryPanel[] }) 
   const last = i === panels.length - 1;
   const bubbleRef = useRef<HTMLDivElement>(null);
   const [speaking, setSpeaking] = useState(false);
-  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  const canSpeak = canSpeakFn();
+  useVoiceReady(); // voices load late on some phones: re-render when they arrive
 
   const stop = () => {
-    if (canSpeak) window.speechSynthesis.cancel();
+    stopSpeaking();
     setSpeaking(false);
   };
   useEffect(() => stop, []); // stop talking when leaving the page
@@ -36,14 +38,8 @@ export function StoryMode({ id, panels }: { id: string; panels: StoryPanel[] }) 
 
   function speak() {
     if (!canSpeak || !bubbleRef.current) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(bubbleRef.current.innerText.replace(/^\d+\.\s*/, ''));
-    u.rate = 0.92;
-    const voice = window.speechSynthesis.getVoices().find((v) => v.lang === 'en-IN') ?? window.speechSynthesis.getVoices().find((v) => v.lang.startsWith('en'));
-    if (voice) u.voice = voice;
-    u.onend = () => setSpeaking(false);
     setSpeaking(true);
-    window.speechSynthesis.speak(u);
+    speakText(bubbleRef.current.innerText.replace(/^\d+\.\s*/, ''), { onEnd: () => setSpeaking(false) });
   }
 
   const go = (n: number) => {

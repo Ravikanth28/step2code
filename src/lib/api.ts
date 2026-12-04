@@ -31,11 +31,15 @@ export interface Settings {
   paywall: boolean;
   prices: { basic: number; premium: number };
   /** Switched on or off by the server (demo admin and demo payments are off in production). */
-  features?: { demoStudent: boolean; demoAdmin: boolean; demoPayments: boolean; demoAdminPassword?: boolean };
+  features?: { demoStudent: boolean; demoAdmin: boolean; demoPayments: boolean; demoAdminPassword?: boolean; demoAdminServer?: boolean };
   /** The admin's switch for the Demo student button. */
   demoStudent?: boolean;
   /** False until database update 005 is run. */
   demoSwitchReady?: boolean;
+  /** The admin's switch for the Demo admin button. */
+  demoAdmin?: boolean;
+  /** False until database update 007 is run. */
+  demoAdminSwitchReady?: boolean;
   /** How many months one payment lasts. */
   planMonths?: number;
   /** The admin's main switch for step-by-step unlocking. */
