@@ -211,7 +211,8 @@ export function StudentGate({ children }: { children: ReactNode }) {
       const saved = await pushProgress(last);
       // on a shared computer (college lab), leave nothing of this student behind once the server has it all;
       // the next login on this browser downloads it again
-      if (saved && !state.user.demo) forgetAccount(state.user.id);
+      // the shared demo account: always start the next demo visitor from zero
+      if (saved || state.user.demo) forgetAccount(state.user.id);
       await api('/auth/logout?role=student', { method: 'POST' }).catch(() => {});
       window.location.assign('/login?role=student');
     },

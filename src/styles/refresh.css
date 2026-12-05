@@ -179,3 +179,12 @@ h1, h2, h3 { letter-spacing: -0.012em; }
 @media (max-width: 640px) { .pub-link { display: none; } .pub-top .btn-ghost { display: none; } }
 .lp-free-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-weight: 600; color: inherit; opacity: 0.9; text-decoration: underline; text-underline-offset: 3px; }
 .lp-free-link svg { width: 16px; height: 16px; }
+
+/* Top bar on mid-size screens (about 900–1200px with the sidebar): let the search box shrink and drop the pill
+   labels, so the streak, XP and bell never push the page sideways. */
+.topbar { min-width: 0; }
+.topbar-search { flex: 0 1 380px; min-width: 140px; }
+@media (max-width: 1200px) {
+  .topbar .stat-pill .lbl { display: none; }
+  .topbar .top-badge i { display: none; }
+}

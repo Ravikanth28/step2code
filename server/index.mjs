@@ -78,7 +78,7 @@ const b64 = (s) => Buffer.from(s).toString('base64url');
 const sign = (data) => crypto.createHmac('sha256', SECRET).update(data).digest('base64url');
 
 function makeToken(user) {
-  const body = b64(JSON.stringify({ uid: user.id, role: user.role, exp: Date.now() + SESSION_DAYS * 86400e3 }));
+  const body = b64(JSON.stringify({ uid: user.id, role: user.role, iat: Date.now(), exp: Date.now() + SESSION_DAYS * 86400e3 }));
   return `${body}.${sign(body)}`;
 }
 function readToken(token) {
@@ -107,6 +107,10 @@ function setCookie(res, req, name, value, maxAge) {
   const prev = res.getHeader('Set-Cookie') ?? [];
   res.setHeader('Set-Cookie', [...prev, `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`]);
 }
+/** Log this account out on every device (not the shared demo accounts: one visitor would log out all the others). */
+async function endSessions(user) {
+  if (user && !user.demo) await store.endSessions(user.id, Date.now()).catch(() => false);
+}
 const startSession = (res, req, user) => setCookie(res, req, COOKIE[user.role], makeToken(user), SESSION_DAYS * 86400);
 /** The signed-in user for this role, or null. A student cookie can never give admin access, and the reverse. */
 async function sessionUser(req, role) {
@@ -114,6 +118,7 @@ async function sessionUser(req, role) {
   if (!t || t.role !== role) return null;
   const u = await store.getUser(t.uid);
   if (!u || u.role !== role) return null;
+  if (u.sessionsAfter && (t.iat ?? 0) < u.sessionsAfter) return null; // logged out / password changed after this cookie was made
   if (u.demo && !(await demoAllowed(role))) return null; // demo switched off: old demo sessions stop working
   return u;
 }
@@ -233,6 +238,36 @@ function expiryFrom(b, plan, current) {
   return addMonths(Date.now(), PLAN_MONTHS);
 }
 
+/** Hide personal details for the demo admin: a***@g***.com, ******54, first letter of names, last 4 of a UTR. */
+const maskText = (t) =>
+  t
+    .replace(/([A-Za-z0-9])[A-Za-z0-9._%+-]*@([A-Za-z0-9])[A-Za-z0-9.-]*\.([A-Za-z]{2,})\b/g, '$1***@$2***.$3')
+    .replace(/(\+?91[- ]?)?\b[6-9]\d{7}(\d{2})\b/g, '********$2');
+function demoMask(v, people, key = '') {
+  if (typeof v === 'string') {
+    if (key === 'utr') return v ? `••••${v.slice(-4)}` : v;
+    if (key === 'ip') return v ? '•••' : v;
+    if (people.has(v)) return `${v[0]}•••`;
+    return maskText(v);
+  }
+  if (Array.isArray(v)) return v.map((x) => demoMask(x, people, key));
+  if (v && typeof v === 'object') {
+    const o = {};
+    for (const [k, x] of Object.entries(v)) o[k] = k === 'upi' && x && typeof x === 'object' ? { ...x, id: x.id ? maskText(String(x.id)).replace(/^[^@]+/, '••••') : x.id } : demoMask(x, people, k);
+    return o;
+  }
+  return v;
+}
+
+/** Everything as one JSON file (passwords are never included). */
+async function sendBackup(req, res, who) {
+  const data = await store.backup();
+  audit(req, 'backup.download', { ...who, details: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v.length])) });
+  const body = JSON.stringify({ app: 'Step2Code', exportedAt: new Date().toISOString(), storage: store.kind.split(' ')[0], note: 'Passwords are not included (they stay in Supabase Auth).', ...data }, null, 1);
+  res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Disposition': `attachment; filename="step2code-backup-${new Date().toISOString().slice(0, 10)}.json"` });
+  return res.end(body);
+}
+
 function send(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(body));
@@ -263,8 +298,11 @@ function readBody(req, limit = 512 * 1024) {
 }
 
 /** The visitor's real IP. The first X-Forwarded-For entry can be faked by the visitor, so use the one added by the host. */
+// Cloudflare sets cf-connecting-ip itself (a visitor cannot fake it there), so trust it only behind Cloudflare:
+// on Render, or when TRUST_CLOUDFLARE=1. Anywhere else a visitor could send a fake one to dodge the login locks.
+const TRUST_CF = process.env.TRUST_CLOUDFLARE ? process.env.TRUST_CLOUDFLARE === '1' : !!process.env.RENDER;
 function clientIp(req) {
-  const cf = req.headers['cf-connecting-ip'];
+  const cf = TRUST_CF && req.headers['cf-connecting-ip'];
   if (cf) return String(cf);
   const xff = String(req.headers['x-forwarded-for'] ?? '')
     .split(',')
@@ -273,7 +311,10 @@ function clientIp(req) {
   return xff[xff.length - 1] ?? req.socket.remoteAddress ?? '?';
 }
 
-// simple rate limit for sign-in and sign-up: 15 tries per minute per IP
+// rate limit for sign-in, sign-up and password pages: 120 tries per minute per IP.
+// A whole college lab shares ONE internet address, so this must let a full class log in together.
+// Guessing one student's password is stopped by the per-email lock below (5 wrong tries), not by this.
+const PER_IP_PER_MIN = 120;
 const hits = new Map();
 function limited(req) {
   const ip = clientIp(req);
@@ -282,7 +323,23 @@ function limited(req) {
   list.push(now);
   hits.set(ip, list);
   if (hits.size > 5000) for (const [k, v] of hits) if (!v.some((t) => now - t < 60_000)) hits.delete(k);
-  return list.length > 15;
+  return list.length > PER_IP_PER_MIN;
+}
+
+// error reports from visitors who are not signed in: 3 a minute per IP, 60 an hour in all, the same message once per 10 minutes
+const visitorReports = { ip: new Map(), hour: [], seen: new Map() };
+function visitorReportOk(ip, message) {
+  const now = Date.now();
+  const mine = (visitorReports.ip.get(ip) ?? []).filter((t) => now - t < 60_000);
+  visitorReports.hour = visitorReports.hour.filter((t) => now - t < 3600e3);
+  if (now - (visitorReports.seen.get(message) ?? 0) < 600e3 || mine.length >= 3 || visitorReports.hour.length >= 60) return false;
+  mine.push(now);
+  visitorReports.ip.set(ip, mine);
+  visitorReports.hour.push(now);
+  visitorReports.seen.set(message, now);
+  if (visitorReports.ip.size > 5000) visitorReports.ip.clear();
+  if (visitorReports.seen.size > 2000) visitorReports.seen.clear();
+  return true;
 }
 
 // account lockout: 5 wrong passwords for one email (any IP) lock that email for 15 minutes.
@@ -292,15 +349,21 @@ const LOCK_MS = 15 * 60_000;
 const fails = new Map();
 const lockKey = (role, email) => `${role}:${email}`;
 /** Minutes left on a lock, or 0. */
+// Also per internet address (IP): 100 wrong logins from one IP in 15 minutes, whatever emails were typed, pause that IP for 15 minutes.
+// This stops someone trying one password against many different emails, but is high enough that a lab of
+// students who share one address (and sometimes mistype) is not locked out together.
+const IP_TRIES = 100;
+const ipKey = (req) => `ip:${clientIp(req)}`;
+const triesFor = (key) => (key.startsWith('ip:') ? IP_TRIES : LOCK_TRIES);
 function lockedFor(key) {
   const now = Date.now();
   const list = (fails.get(key) ?? []).filter((t) => now - t < LOCK_MS);
   if (list.length) fails.set(key, list);
   else fails.delete(key);
-  return list.length >= LOCK_TRIES ? Math.max(1, Math.ceil((list[0] + LOCK_MS - now) / 60_000)) : 0;
+  return list.length >= triesFor(key) ? Math.max(1, Math.ceil((list[0] + LOCK_MS - now) / 60_000)) : 0;
 }
 function noteFail(key) {
-  fails.set(key, [...(fails.get(key) ?? []), Date.now()].slice(-LOCK_TRIES));
+  fails.set(key, [...(fails.get(key) ?? []), Date.now()].slice(-triesFor(key)));
   if (fails.size > 20000) for (const k of fails.keys()) if (!lockedFor(k)) fails.delete(k);
 }
 
@@ -312,7 +375,7 @@ const clean = (s, max = 80) => String(s ?? '').trim().slice(0, max);
 /** What is wrong with a new password, or null. Same rule for sign-up, reset, profile and admin resets (not for logging in). */
 function passwordProblem(pw, label = 'The password') {
   if (pw.length < 8) return `${label} is too short: it needs at least 8 characters.`;
-  if (pw.length > 20) return `${label} is too long: use at most 20 characters.`;
+  if (pw.length > 12) return `${label} is too long: use at most 12 characters.`;
   if (!pw.trim()) return `${label} cannot be only spaces.`;
   if (!/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return `${label} needs at least one letter and one number.`;
   return null;
@@ -404,6 +467,11 @@ async function api(req, res, url) {
     const r = b.role === 'admin' ? 'admin' : 'student';
     const email = clean(b.email, 120).toLowerCase();
     const key = lockKey(r, email);
+    const ipWait = lockedFor(ipKey(req));
+    if (ipWait) {
+      audit(req, 'login.ip_locked', { role: r, email });
+      return fail(res, 429, `Too many wrong logins from this network (Wi-Fi). Try again in ${ipWait} minute${ipWait === 1 ? '' : 's'}.`);
+    }
     const wait = lockedFor(key);
     if (wait) {
       audit(req, 'login.locked', { role: r, email });
@@ -413,6 +481,7 @@ async function api(req, res, url) {
     const demoOff = user?.demo && !(await demoAllowed(r));
     if (!user || demoOff) {
       noteFail(key);
+      noteFail(ipKey(req));
       audit(req, 'login.fail', { role: r, email });
       const left = LOCK_TRIES - (fails.get(key)?.length ?? 0);
       const base = r === 'admin' ? 'Wrong admin email or password.' : 'Wrong email or password.';
@@ -470,6 +539,7 @@ async function api(req, res, url) {
     if (pwErr) return fail(res, 400, pwErr);
     const user = await store.resetWithToken(String(b.accessToken ?? ''), password);
     if (user?.email) fails.delete(lockKey(user.role, String(user.email).toLowerCase()));
+    if (user?.id) await endSessions(await store.getUser(user.id));
     audit(req, 'password.reset', { user });
     return send(res, 200, { ok: true, role: user?.role ?? 'student' });
   }
@@ -479,17 +549,24 @@ async function api(req, res, url) {
     if (limited(req)) return send(res, 200, { ok: false });
     const b = await readBody(req, 16 * 1024);
     const u = (await sessionUser(req, 'student')) ?? (await sessionUser(req, 'admin'));
+    if (!u && !visitorReportOk(clientIp(req), clean(b.message, 500))) return send(res, 200, { ok: false });
     recordError('client', clean(b.message, 500), { url: clean(b.url, 300), stack: clean(b.stack, 1500), email: u?.email, role: u?.role ?? 'visitor', ip: clientIp(req) });
     return send(res, 200, { ok: true });
   }
 
   if (path === '/api/auth/logout' && method === 'POST') {
+    await endSessions(await sessionUser(req, role));
     setCookie(res, req, COOKIE[role], '', 0);
     return send(res, 200, { ok: true });
   }
 
   if (path === '/api/auth/me' && method === 'GET') {
     const u = await sessionUser(req, role);
+    // someone who keeps using the site stays signed in: once a day the 7-day cookie is renewed
+    if (u) {
+      const t = readToken(cookies(req)[COOKIE[role]]);
+      if (!t?.iat || Date.now() - t.iat > 86400e3) startSession(res, req, u);
+    }
     // not signed in is a normal answer, not an error (a 401 here would put a red line in every visitor's console)
     if (!u) return send(res, 200, { user: null });
     const resetAt = u.role === 'student' ? resetAtOf((await store.getProgress(u.id))?.blob) : 0;
@@ -501,11 +578,14 @@ async function api(req, res, url) {
     const u = await sessionUser(req, 'student');
     if (!u) return fail(res, 401, 'Please log in as a student.');
 
-    if (path === '/api/me/progress' && method === 'GET') return send(res, 200, await store.getProgress(u.id));
+    // The demo student is ONE account shared by many visitors: its progress stays in each visitor's own browser,
+    // so two people trying the demo at once never overwrite or mix each other's work.
+    if (path === '/api/me/progress' && method === 'GET') return send(res, 200, u.demo ? { blob: null, summary: {} } : await store.getProgress(u.id));
     if (path === '/api/me/progress' && method === 'PUT') {
       // room for 40 saved programs of up to 20,000 characters each, plus progress
       const b = await readBody(req, 2 * 1024 * 1024);
       if (typeof b.blob !== 'object' || b.blob === null || Array.isArray(b.blob)) return fail(res, 400, 'Missing progress.');
+      if (u.demo) return send(res, 200, { ok: true, demo: true });
       const serverReset = resetAtOf((await store.getProgress(u.id))?.blob);
       if (serverReset > resetAtOf(b.blob)) return send(res, 409, { error: 'Your progress was reset by your teacher.', resetAt: serverReset });
       await store.putProgress(u.id, b.blob, cleanSummary(b.summary));
@@ -545,6 +625,8 @@ async function api(req, res, url) {
       if (next === current) return fail(res, 400, 'The new password must be different from the current one.');
       await store.setPassword(u.id, next);
       fails.delete(key);
+      await endSessions(u);
+      startSession(res, req, u); // this device stays signed in; every other device is logged out
       audit(req, 'password.change', { user: u });
       return send(res, 200, { ok: true });
     }
@@ -612,6 +694,20 @@ async function api(req, res, url) {
     if (path === '/api/pay/history' && method === 'GET') return send(res, 200, { payments: await store.paidPayments(u.id) });
   }
 
+  // ----- automatic backup to Google Drive: a Google Apps Script in the owner's Google account calls this
+  // every day with the secret BACKUP_TOKEN (set in Render). No token set = this address does not exist.
+  if (path === '/api/backup/auto' && method === 'GET') {
+    const want = process.env.BACKUP_TOKEN ?? '';
+    const got = String(req.headers['x-backup-token'] ?? '');
+    if (want.length < 24) return fail(res, 404, 'Not found.');
+    if (limited(req)) return fail(res, 429, 'Too many tries. Wait a minute and try again.');
+    if (!samePassword(got, want)) {
+      audit(req, 'backup.auto_denied', { role: 'visitor', details: { reason: 'wrong backup token' } });
+      return fail(res, 401, 'Wrong backup token.');
+    }
+    return sendBackup(req, res, { role: 'system', email: 'auto backup (Google Drive)' });
+  }
+
   // ----- admin only
   if (path.startsWith('/api/admin/')) {
     const a = await sessionUser(req, 'admin');
@@ -627,6 +723,27 @@ async function api(req, res, url) {
         await store.putProgress(a.id, { ...cur, 's2c-tours:admin': JSON.stringify(seen) }, {});
         return send(res, 200, { seen });
       }
+    }
+
+    // The demo admin (anyone with the demo admin password) can only look: no changes, no backup download,
+    // and real students' names, emails, phone numbers, UTRs and IPs are hidden in every answer.
+    if (a.demo) {
+      if (method !== 'GET' || path === '/api/admin/backup') {
+        audit(req, 'demo_admin.blocked', { user: a, target: path, details: { method } });
+        return fail(res, 403, 'This is the demo admin: you can look around, but changes and downloads are switched off. Log in with a real admin account to do this.');
+      }
+      const people = new Set((await store.listStudents()).filter((x) => !x.demo && x.name).map((x) => x.name));
+      const end = res.end.bind(res);
+      res.end = (body, ...rest) => {
+        if (typeof body === 'string' && body.startsWith('{')) {
+          try {
+            body = JSON.stringify(demoMask(JSON.parse(body), people));
+          } catch {
+            /* not JSON: send as it is */
+          }
+        }
+        return end(body, ...rest);
+      };
     }
 
     if (path === '/api/admin/overview' && method === 'GET') {
@@ -811,11 +928,7 @@ async function api(req, res, url) {
     }
     // ---- backup: download everything as one JSON file
     if (path === '/api/admin/backup' && method === 'GET') {
-      const data = await store.backup();
-      audit(req, 'backup.download', { user: a, details: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v.length])) });
-      const body = JSON.stringify({ app: 'Step2Code', exportedAt: new Date().toISOString(), storage: store.kind.split(' ')[0], note: 'Passwords are not included (they stay in Supabase Auth).', ...data }, null, 1);
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Disposition': `attachment; filename="step2code-backup-${new Date().toISOString().slice(0, 10)}.json"` });
-      return res.end(body);
+      return sendBackup(req, res, { user: a });
     }
 
     // ---- "forgot password" requests from students
@@ -855,6 +968,7 @@ async function api(req, res, url) {
         if (pwErr) return fail(res, 400, pwErr);
         if (s.demo) return fail(res, 400, 'The demo account password cannot be changed.');
         await store.setPassword(s.id, pw);
+        await endSessions(s);
         const closed = await store.closePasswordRequests(s.id, { status: 'done', by: a.email }).catch(() => 0);
         fails.delete(lockKey('student', String(s.email).toLowerCase())); // a locked-out student can log in with the new password at once
         audit(req, 'student.password_reset', { user: a, target: s.email, details: closed ? { helpRequest: 'done' } : {} });
@@ -952,7 +1066,7 @@ const ROUTES = [
   '/app/logic', '/app/logic/daily', '/app/logic/:',
   '/app/problems', '/app/problems/learn/:', '/app/problems/practice/:', '/app/problems/:',
   '/app/debug', '/app/debug/learn/:', '/app/debug/zoo', '/app/debug/zoo/:', '/app/debug/:',
-  '/app/progress', '/app/profile', '/app/pricing', '/app/checkout/:', '/app/playground', '/app/playground/python', '/app/programs', '/app/teacher',
+  '/app/progress', '/app/profile', '/app/pricing', '/app/checkout/:', '/app/playground', '/app/playground/python', '/app/programs', '/app/cheatsheet', '/app/teacher',
   '/admin', '/admin/students', '/admin/insights', '/admin/pricing', '/admin/payments', '/admin/audit', '/admin/system',
 ];
 const ROUTE_RE = new RegExp(`^(?:${ROUTES.map((r) => r.replace(/:/g, '[^/]+')).join('|')})/?$`);

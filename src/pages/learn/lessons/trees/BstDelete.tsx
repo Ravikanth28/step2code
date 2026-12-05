@@ -13,6 +13,7 @@ import { bst, cloneTree, treePic, treeStep, type Tree } from '@/components/learn
 import type { SText, Tone } from '@/components/learn/MemScene';
 import { bstMain, INORDER, INSERT, prelude } from './treeC';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   { mood: 'talk', title: 'Removing a name from the tree', text: <>Insert was easy: the new node always goes at the bottom. Delete is trickier, because the node we remove might be in the middle, holding up other nodes.</> },
@@ -287,6 +288,8 @@ export function BstDelete({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="bst-delete" />
 
       <Quiz
         onComplete={complete}

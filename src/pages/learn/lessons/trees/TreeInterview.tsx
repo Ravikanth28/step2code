@@ -13,6 +13,7 @@ import { bst, cloneTree, layout, treePic, treeStep } from '@/components/learn/tr
 import type { SText, Tone } from '@/components/learn/MemScene';
 import { bstMain, prelude } from './treeC';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   { mood: 'talk', title: 'Three famous questions', text: <>Interviewers love trees because short recursive answers show clear thinking. Today: <b>mirror</b> a tree, check if it is <b>balanced</b>, and find the <b>lowest common ancestor</b> in a BST.</> },
@@ -310,6 +311,8 @@ export function TreeInterview({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="tree-interview" />
 
       <Quiz
         onComplete={complete}

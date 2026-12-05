@@ -28,6 +28,7 @@ const FIXED: Record<string, string> = {
   '/app/debug/mock': 'Mock test',
   '/app/progress': 'My progress',
   '/app/profile': 'My profile',
+  '/app/cheatsheet': 'C cheat sheet',
   '/app/pricing': 'Plans',
   '/app/playground': 'C playground',
   '/app/playground/python': 'Python playground',

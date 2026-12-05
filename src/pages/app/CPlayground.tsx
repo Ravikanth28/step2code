@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, ChevronDown, Download, Eye, FileCode2, FilePlus2, Keyboard, Lightbulb, Pencil, Play, RotateCcw, Terminal, Trash2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, Download, Eye, FileCode2, FilePlus2, Keyboard, Lightbulb, Pencil, Play, RotateCcw, ScrollText, Terminal, Trash2 } from 'lucide-react';
 import { highlight } from '@/lib/highlight';
 import { PageHeader } from '@/components/ui/Card';
 import { ProgramRunner } from '@/components/learn/ProgramRunner';
@@ -131,8 +131,8 @@ interface Result {
 }
 
 function runQuick(lines: string[], input: string): Result {
-  const semi = missingSemicolon(lines);
-  if (semi) return { out: '', error: `Line ${semi} needs a semicolon ; at the end. In C every statement ends with ;  (for example: int x = 5;)`, errorLine: semi, engine: 'step', steps: 0 };
+  const semi = missingSemicolon(lines) ?? semicolonFromParser(lines);
+  if (semi) return { out: '', error: `Missing ; on line ${semi}. In C every statement ends with a semicolon ;  (for example: int x = 5;)`, errorLine: semi, engine: 'step', steps: 0 };
   const tryStep = (): Result => {
     const steps = runProgram(lines, input, 20000);
     const last = steps[steps.length - 1];
@@ -150,6 +150,51 @@ function runQuick(lines: string[], input: string): Result {
   // the step engine could not read it: the memory engine knows more of C, so give it a chance
   const b = tryMem();
   return b.error ? a : b;
+}
+
+/**
+ * A missing ";" in the middle of a line (as in `if (x) { printf("hi") }` or `int a = 5 printf(...)`), which the
+ * line-end check above cannot see. The memory engine's parser reads the whole program and says
+ * `Line N: expected ";" but found "X"`. If X is the first thing on line N, the ";" was missing at the end of the
+ * line before it; otherwise it is missing on line N itself. Returns the 1-based line, or null.
+ */
+export function semicolonFromParser(lines: string[]): number | null {
+  let err: string | null;
+  try {
+    err = runMemOutput(lines, '', 1).error;
+  } catch {
+    return null;
+  }
+  const m = err ? /^Line (\d+): expected ";" but found "([^"]*)"/.exec(err) : null;
+  if (!m) return null;
+  const n = Number(m[1]);
+  const found = m[2];
+  // "{" or "(" after a word means a keyword this engine does not know (switch, …): not a missing ";"
+  if (!found || found === '{' || found === '(') return null;
+  const here = (lines[n - 1] ?? '').trim();
+  let line = n;
+  let before: string;
+  if (n > 1 && here.startsWith(found)) {
+    line = 0;
+    for (let i = n - 2; i >= 0; i--) {
+      const t = lines[i].replace(/\/\/.*$/, '').trim();
+      if (t && !t.startsWith('#')) {
+        line = i + 1;
+        before = t;
+        break;
+      }
+    }
+    if (!line) return null;
+  } else {
+    const at = here.indexOf(found);
+    before = at > 0 ? here.slice(0, at) : '';
+  }
+  before = before!.trim();
+  // the statement must really have ended: a value, a call, a name or ++/-- just before
+  if (!/(\)|\]|\w|"|'|\+\+|--)$/.test(before)) return null;
+  // words the engine may not know ("static int", "const char", …) look like a missing ";" but are not
+  if (/\b(static|const|unsigned|signed|register|extern|volatile|typedef|enum|union|switch|goto|auto|long|short|struct|inline|case|default|else|do|return)$/.test(before)) return null;
+  return line;
 }
 
 /** Beginners' most common slip: a statement without ";" at the end. Returns the 1-based line, or null. */
@@ -365,6 +410,11 @@ export function CPlaygroundPage() {
         crumbs={['C playground']}
         title="C playground"
         description="Write your own C program and run it. Press Run to see the output, or Run step by step to watch every line light up and every variable box change."
+        actions={
+          <Link to="/app/cheatsheet" className="btn btn-secondary">
+            <ScrollText aria-hidden /> C cheat sheet
+          </Link>
+        }
       />
 
       <div className="cpg-examples" role="toolbar" aria-label="Example programs">
@@ -551,8 +601,10 @@ export function CPlaygroundPage() {
                 <div>
                   <b>
                     {/INFINITE LOOP|too many steps|ran for too long/i.test(result.error)
-                      ? `Time limit reached: stopped${result.errorLine ? ` near line ${result.errorLine}` : ''}`
-                      : result.errorLine
+                      ? `Infinite loop: time limit reached, so it was stopped${result.errorLine ? ` near line ${result.errorLine}` : ''}`
+                      : /^Missing ;/.test(result.error)
+                        ? `Missing ; on line ${result.errorLine}`
+                        : result.errorLine
                         ? `Problem near line ${result.errorLine}`
                         : 'Your program stopped'}
                   </b>

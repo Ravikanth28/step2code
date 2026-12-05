@@ -2,10 +2,9 @@ import { useEffect } from 'react';
 import { allLessons, course } from '@/data/course';
 import { PRACTICE } from '@/data/practice';
 import { solvedIn, TRACKS } from '@/data/gym/tracks';
-import { ZOO } from '@/data/debug/zoo';
 import { FIX, READ, SPOT, TRACE } from '@/data/debug/tracks';
 import { AUTO, OUTPUT } from '@/data/debug/interview';
-import { DEBUG_WORKED } from '@/data/debug/worked';
+import { COUNTS } from './counts';
 import { useProgress, XP_PER_LEVEL } from './progress';
 import { usePractice } from './practiceStore';
 import { useGym } from './gym';
@@ -33,9 +32,9 @@ export function useStats() {
     .filter((m) => m.lessons.length)
     .map((m) => ({ id: m.id, number: m.number, title: m.title, done: m.lessons.filter((l) => p.isDone(`lesson-${l.slug}`)).length, total: m.lessons.length, first: m.lessons[0]?.slug }));
   const problemsSolved = PRACTICE.filter((x) => (practice[x.slug]?.done.length ?? 0) >= 6).length;
-  const puzzleTotal = TRACKS.reduce((n, t) => n + (t.count ?? 0), 0);
+  const puzzleTotal = COUNTS.puzzles;
   const logicSolved = TRACKS.reduce((n, t) => n + solvedIn(t, gym.solved), 0);
-  const debugTotal = DEBUG_WORKED.length + ZOO.length + SPOT.length + READ.length + TRACE.length + FIX.length + OUTPUT.length + AUTO.length;
+  const debugTotal = COUNTS.debug;
   const debugDone = debug.done.filter((k) => !k.startsWith('mock:')).length;
 
   const areas: Area[] = [

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { SHEET } from '@/data/cheatsheet';
 import { useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { allLessons } from '@/data/course';
@@ -24,6 +25,7 @@ const PAGES: Omit<Hit, 'text'>[] = [
   { kind: 'Page', title: 'Problems', sub: 'Worked examples and practice problems', to: '/app/problems' },
   { kind: 'Page', title: 'Debug lab', sub: 'Find and fix bugs', to: '/app/debug' },
   { kind: 'Page', title: 'C playground', sub: 'Write and run your own C code (compiler, run, editor)', to: '/app/playground' },
+  { kind: 'Page', title: 'C cheat sheet', sub: 'All C syntax on one page: types, %d %f codes, loops, arrays, strings, pointers, structs, malloc', to: '/app/cheatsheet' },
   { kind: 'Page', title: 'Python playground', sub: 'Write and run Python', to: '/app/playground/python' },
   { kind: 'Page', title: 'My progress', sub: 'XP, level, streak and badges', to: '/app/progress' },
   { kind: 'Page', title: 'My programs', sub: 'Programs you saved', to: '/app/programs' },
@@ -38,6 +40,7 @@ function buildIndex(): Hit[] {
     ...PRACTICE.map((p) => ({ kind: 'Problem', title: p.title, sub: `Practice problem ${p.n} · ${p.level}`, to: `/app/problems/practice/${p.slug}`, extra: p.skills.join(' ') })),
     ...TRACKS.map((t) => ({ kind: 'Logic', title: t.title, sub: `Logic gym · ${t.skill}`, to: `/app/logic/${t.id}`, extra: t.blurb })),
     ...DEBUG_TRACKS.map((d) => ({ kind: 'Debug', title: d.name, sub: 'Debug lab', to: `/app/debug/${d.id}`, extra: d.blurb })),
+    ...SHEET.map((s) => ({ kind: 'Cheat sheet', title: s.title, sub: 'C cheat sheet', to: `/app/cheatsheet#cs-${s.id}`, extra: s.cards.map((c) => `${c.title} ${(c.rows ?? []).map((r) => r.code).join(' ')}`).join(' ') })),
     ...PAGES,
   ];
   return hits.map(({ extra, ...h }: Omit<Hit, 'text'> & { extra?: string }) => ({ ...h, text: `${h.title} ${h.sub} ${extra ?? ''}`.toLowerCase() }));

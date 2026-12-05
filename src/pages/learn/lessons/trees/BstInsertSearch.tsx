@@ -13,6 +13,7 @@ import { bst, cloneTree, treePic, treeStep, type Tree } from '@/components/learn
 import type { SText, Tone } from '@/components/learn/MemScene';
 import { bstMain, INORDER, prelude } from './treeC';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   { mood: 'talk', title: 'Guess my number', text: <>"I'm thinking of a number from 1 to 100." Each guess, I say "smaller" or "bigger". You throw away half the numbers every time: that is binary search (Module 8). A <b>binary search tree</b> (BST) builds that game into a tree.</> },
@@ -273,6 +274,8 @@ export function BstInsertSearch({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="bst-insert-search" />
 
       <Quiz
         onComplete={complete}

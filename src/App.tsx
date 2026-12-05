@@ -25,6 +25,7 @@ import { ProfilePage } from '@/pages/app/Profile';
 import { PlaygroundPage } from '@/pages/app/Playground';
 import { CPlaygroundPage } from '@/pages/app/CPlayground';
 import { MyProgramsPage } from '@/pages/app/MyPrograms';
+import { CheatSheetPage } from '@/pages/app/CheatSheet';
 import { CheckoutPage, PricingPage } from '@/pages/app/Pricing';
 import { AdminDashboard, AdminInsights, AdminPricing, AdminStudents } from '@/pages/admin/Admin';
 import { GatedDebugWorked, GatedLesson, GatedLogicTrack, GatedMock, GatedPractice, GatedWorked, GatedZooBug, StepAutomata, StepDebugTrack, StepOutput, StepZoo } from '@/pages/gated';
@@ -89,6 +90,7 @@ export function App() {
         <Route path="playground" element={<CPlaygroundPage />} />
         <Route path="playground/python" element={<PlaygroundPage />} />
         <Route path="programs" element={<MyProgramsPage />} />
+        <Route path="cheatsheet" element={<CheatSheetPage />} />
         {/* faculty pages moved to the admin area */}
         <Route path="teacher" element={<Navigate to="/app" replace />} />
       </Route>

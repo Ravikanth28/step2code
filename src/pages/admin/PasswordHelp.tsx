@@ -117,7 +117,7 @@ function RequestRow({ r, onClosed }: { r: Request; onClosed: (text: string) => v
                 <RefreshCw aria-hidden />
               </button>
             </span>
-            <small className="muted">8 to 20 characters with a letter and a number. A random one is filled in for you.</small>
+            <small className="muted">8 to 12 characters with a letter and a number. A random one is filled in for you.</small>
           </label>
           {err && <p className="auth-error" style={{ margin: 0 }}>{err}</p>}
           <div className="pwh-actions">

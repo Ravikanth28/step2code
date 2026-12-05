@@ -124,7 +124,7 @@ function useLoad<T>(path: string) {
 
 /** What the paid-content switch does, section by section. */
 const SECTIONS = [
-  { icon: GraduationCap, name: 'C course', free: 'First lesson of every module (12 lessons). Modules 1–9: Basic, Modules 10–12: Premium', plan: 'basic' as Plan },
+  { icon: GraduationCap, name: 'C course', free: `First lesson of every module (${PLAN_COUNTS.modules} lessons). ${BASIC_MODULES_TEXT.replace(/^C modules/, 'Modules')}: Basic, ${PREMIUM_MODULES_TEXT}: Premium`, plan: 'basic' as Plan },
   { icon: Puzzle, name: 'Problems', free: 'First worked example + first practice problem', plan: 'basic' as Plan },
   { icon: Brain, name: 'Logic gym', free: 'First track + the daily workout', plan: 'premium' as Plan },
   { icon: Bug, name: 'Bug Hunt', free: 'First item of each part (example, zoo bug, every track, interview)', plan: 'premium' as Plan },

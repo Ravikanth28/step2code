@@ -1,9 +1,7 @@
 import { Brain, Bug, ChartNoAxesColumn, Crown, GraduationCap, IndianRupee, LockOpen, PlayCircle, ShieldCheck, Users } from 'lucide-react';
 import { TutorCard } from '@/components/ui/TutorCard';
 import { highlight } from '@/lib/highlight';
-import { allLessons, course } from '@/data/course';
-import { ZOO } from '@/data/debug/zoo';
-import { PRACTICE } from '@/data/practice';
+import { COUNTS } from '@/lib/counts';
 import type { Role } from '@/lib/api';
 
 const CODE = ['int attended = 42, total = 52;', 'float pct = attended * 100.0 / total;', 'printf("%.1f%%\\n", pct);'];
@@ -102,19 +100,19 @@ export function AuthSide({ role }: { role: Role }) {
 
       <div className="aside-stats">
         <div>
-          <b>{allLessons.length}</b>
+          <b>{COUNTS.lessons}</b>
           <small>lessons</small>
         </div>
         <div>
-          <b>{course.filter((m) => m.lessons.length).length}</b>
+          <b>{COUNTS.modules}</b>
           <small>modules</small>
         </div>
         <div>
-          <b>{PRACTICE.length}</b>
-          <small>problems</small>
+          <b>{COUNTS.practice}</b>
+          <small>practice problems</small>
         </div>
         <div>
-          <b>{ZOO.length}</b>
+          <b>{COUNTS.bugs}</b>
           <small>bugs to hunt</small>
         </div>
       </div>

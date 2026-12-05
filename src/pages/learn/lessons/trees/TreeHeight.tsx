@@ -13,6 +13,7 @@ import { bst, layout, treePic, treeStep } from '@/components/learn/treeSteps';
 import type { SText, Tone } from '@/components/learn/MemScene';
 import { bstMain, prelude } from './treeC';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   { mood: 'talk', title: 'Ask your children', text: <>A manager wants to know how many people work under her. She asks her two team leads, adds their answers, and adds 1 for herself. The team leads do exactly the same with THEIR people. That is how tree questions are answered: <b>ask the subtrees, then combine</b>.</> },
@@ -261,6 +262,8 @@ export function TreeHeight({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="tree-height-count" />
 
       <Quiz
         onComplete={complete}

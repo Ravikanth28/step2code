@@ -5,7 +5,8 @@ import { NotificationBell } from '@/components/notify/NotificationBell';
 import { UnlockWatcher } from '@/components/unlock/StepLock';
 import { ThemeToggle } from '@/lib/theme';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Brain, Bug, CircleUserRound, ChartNoAxesColumn, Crown, Flame, GraduationCap, House, LogOut, Menu, Puzzle, Sparkles, SquareTerminal, Zap, FolderCode } from 'lucide-react';
+import { Brain, Bug, CircleUserRound, ChartNoAxesColumn, Crown, Flame, GraduationCap, House, Menu, Puzzle, ScrollText, Sparkles, SquareTerminal, Zap, FolderCode } from 'lucide-react';
+import { LogoutButton } from './LogoutButton';
 import { Logo } from '@/components/ui/Logo';
 import { SearchBox } from './SearchBox';
 import { ProgressBar } from '@/components/ui/Card';
@@ -23,6 +24,7 @@ const NAV = [
       { to: '/app/logic', label: 'Logic gym', icon: Brain },
       { to: '/app/problems', label: 'Problems', icon: Puzzle },
       { to: '/app/debug', label: 'Debug lab', icon: Bug },
+      { to: '/app/cheatsheet', label: 'C cheat sheet', icon: ScrollText },
     ],
   },
   {
@@ -111,9 +113,7 @@ export function AppLayout() {
               {[user.department, user.year && `Year ${user.year}`].filter(Boolean).join(' · ') || user.email} · <span className={`plan-chip ${user.plan}`} title={user.planExpiresAt && user.plan !== 'free' ? `until ${fmtDate(user.planExpiresAt)}` : undefined}>{PLAN_NAME[user.plan]}</span>
             </span>
           </Link>
-          <button className="icon-btn" aria-label="Log out" title="Log out" style={{ marginLeft: 'auto' }} onClick={() => void logout()}>
-            <LogOut />
-          </button>
+          <LogoutButton who="student" onLogout={logout} />
         </div>
       </aside>
       <div className={`scrim ${open ? 'open' : ''}`} onClick={() => setOpen(false)} />

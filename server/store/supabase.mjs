@@ -47,7 +47,7 @@ export async function supabaseStore({ url, publishableKey, secretKey }) {
   // ---- profiles (cached for 30 s: every API request checks the signed-in user)
   const cache = new Map();
   const toUser = (p) =>
-    p && { id: p.id, role: p.role, name: p.name, email: p.email, college: p.college ?? '', year: p.year ?? '', department: p.department ?? '', plan: p.plan, planExpiresAt: p.plan_expires_at ? ms(p.plan_expires_at) : null, demo: !!p.demo, createdAt: ms(p.created_at), lastActive: ms(p.last_active) };
+    p && { id: p.id, role: p.role, name: p.name, email: p.email, college: p.college ?? '', year: p.year ?? '', department: p.department ?? '', plan: p.plan, planExpiresAt: p.plan_expires_at ? ms(p.plan_expires_at) : null, demo: !!p.demo, createdAt: ms(p.created_at), lastActive: ms(p.last_active), sessionsAfter: p.sessions_after ? ms(p.sessions_after) : 0 };
   const remember = (u) => {
     if (u) cache.set(u.id, { u, at: Date.now() });
     return u;
@@ -170,8 +170,7 @@ export async function supabaseStore({ url, publishableKey, secretKey }) {
         id = await createAuthUser(email, password, { name, role });
       } catch (e) {
         if (e.status === 422 || e.code === 'email_exists' || /already/i.test(e.message)) {
-          const other = (await rest(`profiles?select=role&email=eq.${encodeURIComponent(email)}&limit=1`))[0];
-          throw Object.assign(new Error(!other || other.role === role ? `A ${role} account with this email already exists. Log in instead.` : `This email is already used by a ${other.role} account. Use another email.`), { status: 409, public: true });
+          throw Object.assign(new Error('This email cannot be used here. If you already have an account with it, log in or use Forgot password.'), { status: 409, public: true });
         }
         if (e.status === 400 && /password/i.test(e.message)) throw Object.assign(new Error(e.message), { status: 400, public: true });
         throw e;
@@ -217,6 +216,19 @@ export async function supabaseStore({ url, publishableKey, secretKey }) {
       const body = {};
       for (const k of ['name', 'email', 'college', 'year', 'department']) if (patch[k] !== undefined) body[k] = patch[k];
       return Object.keys(body).length ? patchProfile(id, body) : cur;
+    },
+    /** Sign this user out everywhere: session cookies made before `at` stop working. Needs database update 009. */
+    async endSessions(id, at) {
+      try {
+        await patchProfile(id, { sessions_after: iso(at) });
+        return true;
+      } catch (e) {
+        if (e?.code === 'PGRST204' || e?.code === '42703' || /sessions_after/.test(e?.message ?? '')) {
+          console.warn('Signing out everywhere needs database update 009 (server/supabase/009_sessions.sql).');
+          return false;
+        }
+        throw e;
+      }
     },
     async setPassword(id, password) {
       await call(`/auth/v1/admin/users/${id}`, { method: 'PUT', body: { password } });

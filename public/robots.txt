@@ -5,6 +5,5 @@ Disallow: /app
 Disallow: /admin
 Disallow: /api/
 Disallow: /reset-password
-Disallow: /register/admin
 
 Sitemap: https://step2code-2ud1.onrender.com/sitemap.xml

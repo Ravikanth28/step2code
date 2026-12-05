@@ -4,6 +4,7 @@ import { CalendarClock, KeyRound, Lock, RotateCcw, Pencil, Plus, RefreshCw, Sear
 import { PageHeader } from '@/components/ui/Card';
 import { api, daysLeft, fmtDate, initials, PLAN_NAME, type Plan, type User } from '@/lib/api';
 import { makePassword, PasswordHelp } from './PasswordHelp';
+import { dayKey } from '@/lib/gym';
 
 type UnlockMode = 'default' | 'open' | 'steps';
 type Student = User & { lastActive: number; summary: Partial<Record<'xp' | 'lessons' | 'problems' | 'logic' | 'debug' | 'streak', number>>; unlockMode?: UnlockMode };
@@ -238,7 +239,7 @@ function StudentPanel({ student, onClose, onSaved }: { student: Student | null; 
             {plan !== 'free' && validity === 'custom' && (
               <label className="field">
                 End date
-                <input className="input" id="stu-end-date" name="endDate" type="date" value={custom} min={new Date(Date.now() + 86400e3).toISOString().slice(0, 10)} onChange={(e) => setCustom(e.target.value)} required />
+                <input className="input" id="stu-end-date" name="endDate" type="date" value={custom} min={dayKey(new Date(Date.now() + 86400e3))} onChange={(e) => setCustom(e.target.value)} required />
               </label>
             )}
             <div className="adm-preview">
@@ -277,7 +278,7 @@ function StudentPanel({ student, onClose, onSaved }: { student: Student | null; 
                 ) : (
                   <>
                     <span className="adm-pw">
-                      <input className="input" id="stu-new-password" name="newPassword" placeholder="New password (8 to 20 characters)" value={pw} onChange={(e) => setPw(e.target.value)} />
+                      <input className="input" id="stu-new-password" name="newPassword" placeholder="New password (8 to 12 characters)" value={pw} onChange={(e) => setPw(e.target.value)} />
                       <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPw(makePassword())}>
                         <RefreshCw /> New
                       </button>

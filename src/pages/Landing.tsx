@@ -29,14 +29,10 @@ import {
 import { Logo } from '@/components/ui/Logo';
 import { TutorCard, TutorMark } from '@/components/ui/TutorCard';
 import { highlight } from '@/lib/highlight';
-import { allLessons, course } from '@/data/course';
-import { PRACTICE } from '@/data/practice';
-import { WORKED } from '@/data/worked';
-import { TRACKS } from '@/data/gym/tracks';
-import { ZOO } from '@/data/debug/zoo';
-import { FIX, READ, SPOT, TRACE } from '@/data/debug/tracks';
+import { course } from '@/data/course';
 import { AUTO, OUTPUT } from '@/data/debug/interview';
 import { BASIC_MODULES_TEXT, PREMIUM_MODULES_TEXT } from '@/lib/access';
+import { COUNTS } from '@/lib/counts';
 
 // ---------------------------------------------------------------------------
 // content
@@ -195,8 +191,8 @@ export function LandingPage() {
   const modules = course.filter((m) => m.lessons.length);
   // plan cards count from the course itself (lib/access PLAN_COUNTS), so every number on the page agrees
   const term = `for ${prices.months} month${prices.months === 1 ? '' : 's'}`;
-  const puzzles = TRACKS.reduce((s, t) => s + (t.count ?? 0), 0);
-  const debugCount = ZOO.length + SPOT.length + READ.length + TRACE.length + FIX.length + OUTPUT.length + AUTO.length;
+  const puzzles = COUNTS.puzzles;
+  const debugCount = COUNTS.debug;
 
   const NAV = [
     ['#method', 'Method'],
@@ -294,10 +290,10 @@ export function LandingPage() {
         <div className="lp-container">
           <div className="lp-stats">
             {[
-              [allLessons.length, 'animated C lessons'],
-              [modules.length, 'modules, basics to linked lists'],
+              [COUNTS.lessons, 'animated C lessons'],
+              [COUNTS.modules, 'modules, basics to trees'],
               [puzzles, 'logic puzzles'],
-              [PRACTICE.length + 3, 'step-by-step problems'],
+              [COUNTS.practice, 'practice problems'],
               [debugCount, 'debugging & interview tasks'],
             ].map(([n, t]) => (
               <div key={String(t)}>
@@ -360,10 +356,10 @@ export function LandingPage() {
           </div>
           <div className="lp-areas">
             {[
-              { icon: GraduationCap, c: 'blue', t: 'C course', n: `${modules.length} modules · ${allLessons.length} lessons`, d: 'Every concept as an animation first: boxes for variables, a robot that runs your loop, memory you can see. Then the full C program, line by line.' },
+              { icon: GraduationCap, c: 'blue', t: 'C course', n: `${COUNTS.modules} modules · ${COUNTS.lessons} lessons`, d: 'Every concept as an animation first: boxes for variables, a robot that runs your loop, memory you can see. Then the full C program, line by line.' },
               { icon: Brain, c: 'purple', t: 'Logic gym', n: `${puzzles} puzzles`, d: 'Patterns, thinking strategies, challenges and number series. Short daily workouts that train the brain before the fingers.' },
-              { icon: Puzzle, c: 'green', t: 'Problems', n: `${WORKED.length} worked + ${PRACTICE.length} practice`, d: 'Real student problems (temperature, grades, prime check…) solved with the 6-step method, with hints and tests.' },
-              { icon: Bug, c: 'amber', t: 'Bug Hunt', n: `${ZOO.length}-bug zoo · ${debugCount} tasks`, d: 'Read compiler errors, spot the bug, trace expected vs actual, and fix real programs: the skill nobody teaches.' },
+              { icon: Puzzle, c: 'green', t: 'Problems', n: `${COUNTS.worked} worked + ${COUNTS.practice} practice`, d: 'Real student problems (temperature, grades, prime check…) solved with the 6-step method, with hints and tests.' },
+              { icon: Bug, c: 'amber', t: 'Bug Hunt', n: `${COUNTS.bugs}-bug zoo · ${debugCount} tasks`, d: 'Read compiler errors, spot the bug, trace expected vs actual, and fix real programs: the skill nobody teaches.' },
             ].map((a) => (
               <div key={a.t} className={`lp-area ${a.c}`}>
                 <span className="lp-area-icon">
@@ -639,9 +635,6 @@ export function LandingPage() {
               <ul>
                 <li>
                   <Link to="/login?role=admin">Admin login</Link>
-                </li>
-                <li>
-                  <Link to="/register/admin">Register as admin</Link>
                 </li>
                 <li>
                   <a href="#pricing">Pricing</a>

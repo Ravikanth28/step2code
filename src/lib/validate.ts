@@ -2,7 +2,7 @@
 // so students see the message at once. The server checks again: these are only for speed.
 
 export const PASSWORD_MIN = 8;
-export const PASSWORD_MAX = 20;
+export const PASSWORD_MAX = 12;
 export const PASSWORD_HINT = `${PASSWORD_MIN} to ${PASSWORD_MAX} characters, with at least one letter and one number.`;
 
 /** What is wrong with a new password, or null. */

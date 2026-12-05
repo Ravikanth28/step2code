@@ -13,6 +13,7 @@ import { bst, treePic, treeStep } from '@/components/learn/treeSteps';
 import type { Tone } from '@/components/learn/MemScene';
 import { bstMain, prelude } from './treeC';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   { mood: 'talk', title: 'Visit every node once', text: <>A list is walked with one loop. A tree branches, so we need a plan to visit every node exactly once. Such a plan is called a <b>traversal</b>.</> },
@@ -251,6 +252,8 @@ export function Traversals({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="tree-traversals" />
 
       <Quiz
         onComplete={complete}

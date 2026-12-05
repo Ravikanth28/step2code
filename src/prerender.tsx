@@ -3,10 +3,9 @@
 // The browser still loads the normal app on top of it, so visitors get the same animated page.
 import { StrictMode } from 'react';
 import { renderToPipeableStream } from 'react-dom/server';
-import { StaticRouter } from 'react-router-dom/server';
 import { ProgressProvider } from './lib/progress';
 import { PUBLIC_LESSONS, PublicLessonPage, PublicLessonsPage } from './pages/learn/PublicLesson';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, StaticRouter } from 'react-router-dom';
 
 export const SITE = 'https://step2code-2ud1.onrender.com';
 

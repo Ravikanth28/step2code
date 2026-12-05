@@ -48,12 +48,12 @@ export async function jsonStore(dataDir) {
   };
   const pub = (u) =>
     u
-      ? { id: u.id, role: u.role, name: u.name, email: u.email, college: u.college ?? '', year: u.year ?? '', department: u.department ?? '', plan: u.plan, planExpiresAt: u.planExpiresAt ?? null, demo: !!u.demo, createdAt: u.createdAt, lastActive: u.lastActive ?? 0 }
+      ? { id: u.id, role: u.role, name: u.name, email: u.email, college: u.college ?? '', year: u.year ?? '', department: u.department ?? '', plan: u.plan, planExpiresAt: u.planExpiresAt ?? null, demo: !!u.demo, createdAt: u.createdAt, lastActive: u.lastActive ?? 0, sessionsAfter: u.sessionsAfter ?? 0 }
       : null;
   const find = (id) => db.users.find((u) => u.id === id);
   const emailTaken = (email, role, exceptId) => {
     const other = db.users.find((u) => u.email === email && u.id !== exceptId);
-    if (other) throw pubErr(409, other.role === role ? `A ${role} account with this email already exists.` : `This email is already used by a ${other.role} account. Use another email.`);
+    if (other) throw pubErr(409, 'This email cannot be used here. If you already have an account with it, log in or use Forgot password.');
   };
 
   return {
@@ -116,6 +116,14 @@ export async function jsonStore(dataDir) {
       for (const k of ['name', 'email', 'college', 'year', 'department']) if (patch[k] !== undefined) u[k] = patch[k];
       save();
       return pub(u);
+    },
+    /** Sign this user out everywhere: session cookies made before `at` stop working. */
+    async endSessions(id, at) {
+      const u = find(id);
+      if (!u) return false;
+      u.sessionsAfter = at;
+      save();
+      return true;
     },
     async setPassword(id, password) {
       const u = find(id);

@@ -12,6 +12,7 @@ import { binaryCGameSteps } from '@/components/learn/TreeGames';
 import { treePic, treeStep, type Tree } from '@/components/learn/treeSteps';
 import { prelude } from './treeC';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   { mood: 'talk', title: 'Same idea as a linked list', text: <>In Module 9 every node was made with malloc and linked with <code>next</code>. A tree node is made the same way, but it has <b>two</b> links: <code>left</code> and <code>right</code>.</> },
@@ -237,6 +238,8 @@ export function BinaryTreeC({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="binary-tree-c" />
 
       <Quiz
         onComplete={complete}

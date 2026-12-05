@@ -11,10 +11,10 @@ export const LEGAL = {
   /** Public website address. */
   website: 'https://step2code-2ud1.onrender.com',
   /** Email for support, refunds and privacy requests. */
-  contactEmail: 'aravindhanara2000@gmail.com',
+  contactEmail: 'step2code.help@gmail.com',
   /** The person who answers privacy complaints (Grievance Officer, required in India). TODO: the person's full name */
   grievanceOfficer: 'Step2Code team',
-  grievanceEmail: 'aravindhanara2000@gmail.com',
+  grievanceEmail: 'step2code.help@gmail.com',
   /** City and state for the address and for court jurisdiction. */
   city: 'Puducherry',
   /** Full postal address shown on the Contact page (Razorpay checks it). */

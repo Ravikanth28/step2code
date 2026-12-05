@@ -13,6 +13,7 @@ import { bst, treePic, treeStep } from '@/components/learn/treeSteps';
 import type { Tone } from '@/components/learn/MemScene';
 import { prelude } from './treeC';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   { mood: 'talk', title: 'A family tree, upside down', text: <>Think of a family tree: grandparents at the top, then their children, then grandchildren. In computing we draw trees <b>upside down</b>: the start (the <b>root</b>) is at the top and the tree grows downwards.</> },
@@ -231,6 +232,8 @@ export function TreeBasics({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="tree-basics" />
 
       <Quiz
         onComplete={complete}

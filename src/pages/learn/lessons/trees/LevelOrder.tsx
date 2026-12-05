@@ -13,6 +13,7 @@ import { bst, layout, treePic, treeStep } from '@/components/learn/treeSteps';
 import type { SBox, SText, Tone } from '@/components/learn/MemScene';
 import { bstMain, prelude } from './treeC';
 import type { LessonContentProps } from '../../LessonPage';
+import { LessonPractice } from '@/components/learn/LessonPractice';
 
 const STORY: StoryPanel[] = [
   { mood: 'talk', title: 'Floor by floor', text: <>Imagine visiting a building <b>floor by floor</b>, left to right on each floor, instead of running down one staircase to the bottom. That is <b>level order</b> (also called breadth-first search, BFS).</> },
@@ -246,6 +247,8 @@ export function LevelOrder({ complete }: LessonContentProps) {
           ]}
         />
       </Section>
+
+      <LessonPractice slug="level-order-traversal" />
 
       <Quiz
         onComplete={complete}

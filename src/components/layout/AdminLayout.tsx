@@ -3,7 +3,8 @@ import { HelpButton, TourHost } from '@/components/tour/Tour';
 import { adminTours } from '@/components/tour/tours';
 import { ThemeToggle } from '@/lib/theme';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Activity, BellRing, ChartNoAxesColumn, IndianRupee, LayoutDashboard, LogOut, Menu, ScrollText, ShieldCheck, Users, Wallet } from 'lucide-react';
+import { Activity, BellRing, ChartNoAxesColumn, IndianRupee, LayoutDashboard, Menu, ScrollText, ShieldCheck, Users, Wallet } from 'lucide-react';
+import { LogoutButton } from './LogoutButton';
 import { Logo } from '@/components/ui/Logo';
 import { useAdmin } from '@/lib/session';
 import { api, initials } from '@/lib/api';
@@ -94,9 +95,7 @@ export function AdminLayout() {
             <b>{user.name}</b>
             <span>{user.college || user.email}</span>
           </div>
-          <button className="icon-btn" aria-label="Log out" title="Log out" style={{ marginLeft: 'auto' }} onClick={() => void logout()}>
-            <LogOut />
-          </button>
+          <LogoutButton who="admin" onLogout={logout} />
         </div>
       </aside>
       <div className={`scrim ${open ? 'open' : ''}`} onClick={() => setOpen(false)} />
@@ -121,6 +120,11 @@ export function AdminLayout() {
           </div>
         </header>
         <main className="content">
+          {user.demo && (
+            <div className="ops-note" role="note" style={{ marginBottom: 16 }}>
+              <b>Demo admin: view only.</b> You can look around, but changes and downloads are switched off, and students' names, emails and phone numbers are hidden.
+            </div>
+          )}
           <Outlet />
         </main>
       </div>
