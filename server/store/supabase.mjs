@@ -103,6 +103,9 @@ export async function supabaseStore({ url, publishableKey, secretKey }) {
   /** Errors that mean update 004 was not run yet (missing column or old status rule). */
   const is008Missing = (e) => e?.status === 404 || e?.code === 'PGRST205' || e?.code === '42P01' || /password_requests/.test(e?.message ?? '');
   const need008 = () => Object.assign(new Error('Password help requests need database update 008. Ask the platform owner to run server/supabase/008_password_requests.sql in Supabase.'), { status: 503, public: true });
+  const is010Missing = (e) => e?.status === 404 || e?.code === 'PGRST205' || e?.code === '42P01';
+  const need010 = () => Object.assign(new Error('This needs database update 010. Ask the platform owner to run server/supabase/010_records.sql in Supabase.'), { status: 503, public: true });
+  const toRecord = (r) => ({ id: r.id, kind: r.kind, createdAt: ms(r.created_at), updatedAt: ms(r.updated_at ?? r.created_at), userId: r.user_id, status: r.status, data: r.data ?? {} });
   const is004Missing = (e) => e?.code === 'PGRST204' || e?.code === '42703' || e?.code === '23514' || /upi_id|utr|decided_|status_check/.test(e?.message ?? '');
   let settings = pubSettings(settingsRow);
   let settingsAt = Date.now();
@@ -342,6 +345,63 @@ export async function supabaseStore({ url, publishableKey, secretKey }) {
     async paidPayments(userId) {
       const rows = await rest(`payments?select=*&status=eq.paid${userId ? `&user_id=eq.${userId}` : ''}&order=paid_at.asc`);
       return rows.map(toOrder);
+    },
+    // ---- general records: problem reports, certificates, assignments (needs database update 010)
+    async addRecord(kind, { id, userId = null, status = null, data = {} }) {
+      try {
+        const row = (await rest('records', { method: 'POST', body: { id: id ?? `${kind.slice(0, 3)}_${crypto.randomBytes(8).toString('hex')}`, kind, user_id: userId, status, data }, prefer: 'return=representation' }))[0];
+        return toRecord(row);
+      } catch (e) {
+        if (is010Missing(e)) throw need010();
+        throw e;
+      }
+    },
+    async listRecords(kind, { status, userId, limit = 500 } = {}) {
+      try {
+        const q = [`kind=eq.${kind}`, status !== undefined ? `status=eq.${encodeURIComponent(status)}` : '', userId !== undefined ? `user_id=eq.${userId}` : ''].filter(Boolean).join('&');
+        return (await rest(`records?select=*&${q}&order=created_at.desc&limit=${limit}`)).map(toRecord);
+      } catch (e) {
+        if (is010Missing(e)) return Object.assign([], { missing: true });
+        throw e;
+      }
+    },
+    async getRecord(kind, id) {
+      try {
+        const row = (await rest(`records?select=*&kind=eq.${kind}&id=eq.${encodeURIComponent(id)}`))[0];
+        return row ? toRecord(row) : null;
+      } catch (e) {
+        if (is010Missing(e)) return null;
+        throw e;
+      }
+    },
+    async updateRecord(kind, id, { status, data }) {
+      const body = { updated_at: iso(Date.now()) };
+      if (status !== undefined) body.status = status;
+      if (data !== undefined) body.data = data;
+      try {
+        const row = (await rest(`records?kind=eq.${kind}&id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body, prefer: 'return=representation' }))[0];
+        return row ? toRecord(row) : null;
+      } catch (e) {
+        if (is010Missing(e)) throw need010();
+        throw e;
+      }
+    },
+    async deleteRecord(kind, id) {
+      try {
+        const rows = await rest(`records?kind=eq.${kind}&id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', prefer: 'return=representation' });
+        return rows.length > 0;
+      } catch (e) {
+        if (is010Missing(e)) throw need010();
+        throw e;
+      }
+    },
+    async allProgress() {
+      const out = [];
+      for (let from = 0; ; from += 200) {
+        const rows = await rest(`progress?select=user_id,blob&order=user_id.asc&offset=${from}&limit=200`);
+        out.push(...rows.map((r) => ({ userId: r.user_id, blob: r.blob ?? {} })));
+        if (rows.length < 200) return out;
+      }
     },
     async getProgress(id) {
       const row = (await rest(`progress?select=blob,summary&user_id=eq.${id}`))[0];

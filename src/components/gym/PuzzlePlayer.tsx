@@ -10,6 +10,7 @@ import type { Puzzle, Track } from '@/data/gym/types';
 import { Figure } from './Figure';
 import { FigureExplain, FigureGrid, SeriesExplain } from './Explain';
 import { cellKey, PatternExplain, PatternGrid, rowInfo, ThinkExplain } from './PatternGrid';
+import { ReportButton } from '@/components/report/ReportButton';
 
 const norm = (s: string) => s.trim().toUpperCase().replace(/\s+/g, '').replace(/^'(.*)'$/, '$1');
 
@@ -259,6 +260,9 @@ export function PuzzlePlayer({ p, track, onNext, nextLabel = 'Next puzzle', noSk
         {p.kind === 'think' && <span className="badge badge-warning">🧠 {p.strategy}</span>}
         {solvedBefore && !right && <span className="badge badge-success">Solved before</span>}
         <b>{p.title}</b>
+        <span style={{ marginLeft: 'auto' }}>
+          <ReportButton kind="puzzle" target={p.id} title={`Logic puzzle: ${p.title}`} />
+        </span>
       </div>
 
       {ask}

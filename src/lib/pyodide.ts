@@ -24,7 +24,7 @@ function loadScript(src: string) {
     const s = document.createElement('script');
     s.src = src;
     s.onload = () => resolve();
-    s.onerror = () => reject(new Error('Could not download the Python engine. Check your internet connection.'));
+    s.onerror = () => reject(new Error(navigator.onLine ? 'Could not download the Python engine. Check your internet connection.' : 'The Python playground needs internet to start. You are offline now: try again when you are back online. (C programs still run offline.)'));
     document.head.appendChild(s);
   });
 }

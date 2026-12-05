@@ -8,6 +8,7 @@ import { ns } from '@/lib/userKey';
 import { ProgramRunner } from './ProgramRunner';
 import { MemRunner } from './MemRunner';
 import { Confetti, Robot } from './Robot';
+import { ReportButton } from '@/components/report/ReportButton';
 
 /**
  * End-of-topic practice, in two parts:
@@ -164,6 +165,9 @@ export function SelfCheck({ id, questions }: { id: string; questions: SelfQ[] })
                 <span className="selfcheck-num">{i + 1}</span>
                 <span className="selfcheck-kind">{q.kind}</span>
                 {v && <span className={`badge ${good ? 'badge-success' : 'badge-warning'}`}>{good ? 'Correct' : 'Not yet'}</span>}
+                <span style={{ marginLeft: 'auto' }}>
+                  <ReportButton kind="selfcheck" target={`${id}#s${i}`} title={`Self-check question ${i + 1} (${id})`} />
+                </span>
               </div>
               <div className="selfcheck-text">{q.q}</div>
               {q.code && <CodeBlock lang="c" lines={q.code} />}
@@ -382,6 +386,8 @@ export function TopicPrograms({ programs }: { programs: TopicProgram[] }) {
 function ProgramTask({ p, n }: { p: TopicProgram; n: number }) {
   const { award, isDone } = useProgress();
   const [code, setCode] = useStored<string>(`s2c-topicprog-${p.id}`, p.starter.join('\n'));
+  // failed checks before solving it (the admin's "Hardest questions" shows where students get stuck)
+  const [fails, setFails] = useStored<{ n: number; t: string } | null>(`s2c-topicfails-${p.id}`, null);
   const [results, setResults] = useState<{ pass: boolean; got: string; error?: string }[] | null>(null);
   const [checks, setChecks] = useState(0);
   const [hints, setHints] = useState(0);
@@ -404,6 +410,7 @@ function ProgramTask({ p, n }: { p: TopicProgram; n: number }) {
     });
     setResults(res);
     setChecks((c) => c + 1);
+    if (!res.every((r) => r.pass) && !solved) setFails({ n: (fails?.n ?? 0) + 1, t: p.title });
     if (res.every((r) => r.pass)) award(`topicprog-${p.id}`, p.level === 'Easy' ? 20 : 30, `Wrote the program: ${p.title}`);
   };
 
@@ -419,6 +426,9 @@ function ProgramTask({ p, n }: { p: TopicProgram; n: number }) {
             <CheckCircle2 /> Solved
           </span>
         )}
+        <span style={{ marginLeft: 'auto' }}>
+          <ReportButton kind="program" target={p.id} title={`Practice program: ${p.title}`} />
+        </span>
       </div>
       <div className="codelab-task">{p.task}</div>
       <div className="topicprog-sample">

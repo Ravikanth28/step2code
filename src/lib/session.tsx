@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { Navigate, useLocation } from 'react-router-dom';
 import { api, ApiError, type Role, type Settings, type User } from './api';
 import { ACTIVE_UID, activeUid, forgetAccount, ns, SYNC_KEYS } from './userKey';
+import { forgetOffline } from './offline';
 
 interface Session {
   user: User;
@@ -163,6 +164,7 @@ export function StudentGate({ children }: { children: ReactNode }) {
     }
     setSwitching(true);
     void (async () => {
+      await forgetOffline();
       try {
         const r = await api<{ blob: Record<string, string> | null }>('/me/progress');
         for (const k of SYNC_KEYS) {
@@ -182,10 +184,13 @@ export function StudentGate({ children }: { children: ReactNode }) {
     if (typeof state !== 'object' || 'error' in state || activeUid() !== state.user.id) return;
     const t = window.setInterval(() => void pushProgress(last), 15000);
     const vis = () => document.visibilityState === 'hidden' && void pushProgress(last);
+    const back = () => void pushProgress(last);
     document.addEventListener('visibilitychange', vis);
+    window.addEventListener('online', back);
     return () => {
       window.clearInterval(t);
       document.removeEventListener('visibilitychange', vis);
+      window.removeEventListener('online', back);
     };
   }, [state]);
 
@@ -214,6 +219,7 @@ export function StudentGate({ children }: { children: ReactNode }) {
       // the shared demo account: always start the next demo visitor from zero
       if (saved || state.user.demo) forgetAccount(state.user.id);
       await api('/auth/logout?role=student', { method: 'POST' }).catch(() => {});
+      await forgetOffline();
       window.location.assign('/login?role=student');
     },
   };
@@ -244,6 +250,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
     },
     logout: async () => {
       await api('/auth/logout?role=admin', { method: 'POST' }).catch(() => {});
+      await forgetOffline();
       window.location.assign('/login?role=admin');
     },
   };

@@ -13,6 +13,7 @@ import { daysLeft, PLAN_NAME } from '@/lib/api';
 import { PlanStatus } from './Pricing';
 import { PayNotice } from '@/components/pay/PayNotice';
 import { PRACTICE } from '@/data/practice';
+import { AssignmentsCard } from '@/components/assign/AssignmentsCard';
 
 export const DAILY_GOAL = 100;
 const AREA_ICON = { course: GraduationCap, problems: Puzzle, logic: Brain, debug: Bug };
@@ -112,6 +113,7 @@ export function DashboardPage() {
           </small>
         </div>
       </header>
+      <AssignmentsCard />
 
       {settings.paywall && (user.planExpired || (user.plan !== 'free' && daysLeft(user.planExpiresAt) <= 7)) && (
         <Link to="/app/pricing" className="plan-status-link">

@@ -47,6 +47,15 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g
 let vite;
 try {
   vite = await createServer({ root: ROOT, logLevel: 'error', server: { middlewareMode: true, hmr: false }, appType: 'custom', ssr: { noExternal: ['react-router-dom', 'react-router'], resolve: { conditions: ['module-sync', 'module', 'node', 'import', 'default'] } }, optimizeDeps: { noDiscovery: true, include: [] } });
+  // the module → lessons list, so the server can check a student really finished a module before giving a certificate
+  try {
+    const { course } = await vite.ssrLoadModule('/src/data/course.ts');
+    const map = course.filter((m) => m.status === 'available' && m.lessons.length).map((m) => ({ number: m.number, id: m.id, title: m.title, lessons: m.lessons.map((l) => l.slug) }));
+    writeFileSync(join(DIST, 'course-map.json'), JSON.stringify(map));
+    console.log(`🎓 course map saved for certificates (${map.length} modules)`);
+  } catch (e) {
+    console.warn('⚠ course map not saved (certificates cannot be issued until the next build):', e.message);
+  }
   const { render, PAGES, SITE } = await vite.ssrLoadModule('/src/prerender.tsx');
   const shell = readFileSync(join(DIST, 'index.html'), 'utf8');
   if (!shell.includes('<div id="root"></div>')) throw new Error('dist/index.html has no empty <div id="root"></div>');

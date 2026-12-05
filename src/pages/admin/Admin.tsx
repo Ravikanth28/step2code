@@ -7,6 +7,7 @@ import { api, initials, PLAN_NAME, type Plan, type Settings } from '@/lib/api';
 import { useAdmin } from '@/lib/session';
 import { InsightsPage } from './Insights';
 import { BASIC_MODULES_TEXT, PLAN_COUNTS, PREMIUM_MODULES_TEXT } from '@/lib/access';
+import { HardQuestions } from './HardQuestions';
 
 interface Overview {
   settings: Settings;
@@ -467,7 +468,22 @@ export function AdminPricing() {
 }
 
 export function AdminInsights() {
+  const [tab, setTab] = useState<'students' | 'hard'>(() => (window.location.hash === '#hardest' ? 'hard' : 'students'));
+  const pick = (t: 'students' | 'hard') => {
+    setTab(t);
+    window.history.replaceState(null, '', t === 'hard' ? '#hardest' : window.location.pathname);
+  };
   return (
-    <InsightsPage />
+    <>
+      <div className="rpa-tabs" role="tablist" aria-label="Insights">
+        <button role="tab" aria-selected={tab === 'students'} className={`rpa-tab ${tab === 'students' ? 'on' : ''}`} onClick={() => pick('students')}>
+          Students
+        </button>
+        <button role="tab" aria-selected={tab === 'hard'} className={`rpa-tab ${tab === 'hard' ? 'on' : ''}`} onClick={() => pick('hard')}>
+          Hardest questions
+        </button>
+      </div>
+      {tab === 'students' ? <InsightsPage /> : <HardQuestions />}
+    </>
   );
 }

@@ -217,6 +217,41 @@ export async function jsonStore(dataDir) {
       if (n) save();
       return n;
     },
+    // ---- general records: problem reports, certificates, assignments (kind says which)
+    async addRecord(kind, { id, userId = null, status = null, data = {} }) {
+      db.records ??= [];
+      const r = { id: id ?? newId(kind.slice(0, 3)), kind, createdAt: Date.now(), updatedAt: Date.now(), userId, status, data };
+      db.records.push(r);
+      save();
+      return r;
+    },
+    async listRecords(kind, { status, userId, limit = 500 } = {}) {
+      return (db.records ?? [])
+        .filter((r) => r.kind === kind && (status === undefined || r.status === status) && (userId === undefined || r.userId === userId))
+        .sort((a, b) => b.createdAt - a.createdAt)
+        .slice(0, limit);
+    },
+    async getRecord(kind, id) {
+      return (db.records ?? []).find((r) => r.kind === kind && r.id === id) ?? null;
+    },
+    async updateRecord(kind, id, { status, data }) {
+      const r = (db.records ?? []).find((x) => x.kind === kind && x.id === id);
+      if (!r) return null;
+      if (status !== undefined) r.status = status;
+      if (data !== undefined) r.data = data;
+      r.updatedAt = Date.now();
+      save();
+      return r;
+    },
+    async deleteRecord(kind, id) {
+      const before = (db.records ?? []).length;
+      db.records = (db.records ?? []).filter((x) => !(x.kind === kind && x.id === id));
+      save();
+      return db.records.length < before;
+    },
+    async allProgress() {
+      return Object.entries(db.progress).map(([userId, p]) => ({ userId, blob: p.blob ?? {} }));
+    },
     async getProgress(id) {
       return db.progress[id] ?? { blob: null };
     },

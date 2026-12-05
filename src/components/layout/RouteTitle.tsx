@@ -40,6 +40,9 @@ const FIXED: Record<string, string> = {
   '/admin/payments': 'Admin · Payments',
   '/admin/audit': 'Admin · Audit log',
   '/admin/system': 'Admin · System',
+  '/admin/reports': 'Admin · Reports',
+  '/admin/assignments': 'Admin · Assignments',
+  '/app/certificates': 'Certificates',
 };
 
 /** Pages that set their own title. */

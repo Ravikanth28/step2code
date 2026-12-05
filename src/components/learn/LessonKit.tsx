@@ -3,6 +3,7 @@ import { recordAnswer, useLessonQuiz, useQuizState } from '@/lib/quizStore';
 import { mixOrder } from '@/lib/utils';
 import { AlertTriangle, BookOpen, Check, CircleCheck, Lightbulb, Sparkles, XCircle } from 'lucide-react';
 import { Confetti, Robot, type RobotMood } from './Robot';
+import { ReportButton } from '@/components/report/ReportButton';
 
 /** A titled block inside a lesson. */
 export function Section({ id, eyebrow, title, children }: { id?: string; eyebrow?: string; title: string; children: ReactNode }) {
@@ -143,6 +144,7 @@ export function Quiz({ questions, onComplete }: { questions: QuizQuestion[]; onC
             <div className="quiz-q-title">
               <span className="quiz-num">{qi + 1}</span>
               <div className="quiz-q-text">{q.q}</div>
+              {ctx && <ReportButton kind="quiz" target={`${ctx.slug}#${qi}`} title={`${ctx.title}: quiz question ${qi + 1}`} />}
             </div>
             {q.code && <div className="quiz-q-code">{q.code}</div>}
             <div className="options" role="radiogroup">

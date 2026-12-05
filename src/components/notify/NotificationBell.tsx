@@ -7,6 +7,8 @@ import { useStudent } from '@/lib/session';
 import { activeUid } from '@/lib/userKey';
 import { UNLOCK_LOG } from '@/components/unlock/StepLock';
 import type { PayRequest } from '@/components/pay/UpiPay';
+import { useAssignStatus } from '@/components/assign/AssignmentsCard';
+import { dueIn, dueText } from '@/lib/assignments';
 
 /**
  * The student's reminders: streak about to end, close to the next level, new unlocks,
@@ -63,6 +65,7 @@ export function NotificationBell() {
   const { user } = useStudent();
   const { xp, streak, level, days } = useProgress();
   const payments = usePayments();
+  const assigns = useAssignStatus();
   const nav = useNavigate();
   const [open, setOpen] = useState(false);
   const [read, setRead] = useState<string[]>(getRead);
@@ -118,6 +121,13 @@ export function NotificationBell() {
       if (p.status === 'paid') out.push({ id: `paid-${p.id}`, icon: '✅', title: `Payment approved: ${PLAN_NAME[p.plan]} is active`, text: p.validUntil ? `Open until ${fmtDate(p.validUntil)}.` : 'Enjoy every lesson.', to: '/app', at: p.decidedAt ?? p.createdAt, tone: 'good' });
       if (p.status === 'rejected') out.push({ id: `rejected-${p.id}`, icon: '❌', title: 'Your payment was not approved', text: `Reason: ${p.note ?? 'not given'}. Check the UTR and send it again.`, to: `/app/checkout/${p.plan}`, at: p.decidedAt ?? p.createdAt, tone: 'bad' });
     }
+    // teacher assignments: new ones, and unfinished ones due within 2 days or late
+    for (const s of assigns) {
+      if (s.finished) continue;
+      const left = dueIn(s.a.due);
+      if (left !== null && left <= 2) out.push({ id: `assigndue-${s.a.id}-${left < 0 ? 'late' : left}`, icon: left < 0 ? '⚠️' : '📅', title: `${s.a.title}: ${dueText(s.a.due).split(' · ')[0].toLowerCase()}`, text: `${s.n} of ${s.total} done. Open your dashboard to finish it.`, to: '/app', at: now - 500, tone: left < 0 ? 'bad' : 'warn' });
+      else if (now - s.a.at < 14 * 86400e3) out.push({ id: `assign-${s.a.id}`, icon: '📝', title: `New assignment: ${s.a.title}`, text: `${s.total} item${s.total === 1 ? '' : 's'} · ${dueText(s.a.due)}${s.a.by ? ` · from ${s.a.by}` : ''}`, to: '/app', at: s.a.at });
+    }
     // plan running out
     if (user.plan !== 'free' && user.planExpiresAt) {
       const left = daysLeft(user.planExpiresAt);
@@ -125,7 +135,7 @@ export function NotificationBell() {
     }
     if (user.planExpired) out.push({ id: `planended-${user.planExpiresAt}`, icon: '⏰', title: 'Your plan has ended', text: 'Renew to open the paid lessons again.', to: '/app/pricing', at: now - 3000, tone: 'warn' });
     return out.sort((a, b) => b.at - a.at);
-  }, [days, streak, xp, level, payments, user, tick]);
+  }, [days, streak, xp, level, payments, user, tick, assigns]);
 
   const unread = notes.filter((n) => !read.includes(n.id)).length;
   const markAll = () => {

@@ -31,6 +31,8 @@ interface State {
   fixed: Record<string, number>;
   /** how many quiz questions were wrong on the first (only) try, ever: for the admin's accuracy figure */
   wrong?: number;
+  /** every question ever wrong on the first try (kept after it is fixed): the admin's "Hardest questions" */
+  firstWrong?: Record<string, { q: string; lessonTitle: string }>;
 }
 
 const EMPTY: State = { answers: {}, mistakes: {}, fixed: {} };
@@ -86,15 +88,18 @@ export function recordAnswer(slug: string, moduleId: string, qi: number, total: 
   let mistakes = state.mistakes;
   let fixed = state.fixed;
   let wrong = state.wrong ?? 0;
+  let firstWrong = state.firstWrong ?? {};
   if (mistake) {
     wrong++;
+    const text = mistake.q.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
+    firstWrong = { ...firstWrong, [`${slug}#${qi}`]: { q: text, lessonTitle: mistake.lessonTitle } };
     mistakes = { ...mistakes, [moduleId]: { ...(mistakes[moduleId] ?? {}), [`${slug}#${qi}`]: { ...mistake, picked: pick, at: Date.now() } } };
     if (fixed[moduleId]) {
       fixed = { ...fixed };
       delete fixed[moduleId];
     }
   }
-  save({ ...state, answers, mistakes, fixed, wrong });
+  save({ ...state, answers, mistakes, fixed, wrong, firstWrong });
 }
 
 /** The student got a saved mistake right in the module review: it is fixed. */

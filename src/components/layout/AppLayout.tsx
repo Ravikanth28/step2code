@@ -5,7 +5,7 @@ import { NotificationBell } from '@/components/notify/NotificationBell';
 import { UnlockWatcher } from '@/components/unlock/StepLock';
 import { ThemeToggle } from '@/lib/theme';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Brain, Bug, CircleUserRound, ChartNoAxesColumn, Crown, Flame, GraduationCap, House, Menu, Puzzle, ScrollText, Sparkles, SquareTerminal, Zap, FolderCode } from 'lucide-react';
+import { Brain, Bug, CircleUserRound, ChartNoAxesColumn, Crown, Flame, GraduationCap, House, Menu, Puzzle, ScrollText, Sparkles, SquareTerminal, Zap, FolderCode, Award } from 'lucide-react';
 import { LogoutButton } from './LogoutButton';
 import { Logo } from '@/components/ui/Logo';
 import { SearchBox } from './SearchBox';
@@ -14,6 +14,7 @@ import { useProgress, XP_PER_LEVEL } from '@/lib/progress';
 import { useStudent } from '@/lib/session';
 import { useRegisterSummary } from '@/lib/stats';
 import { daysLeft, fmtDate, initials, PLAN_NAME } from '@/lib/api';
+import { ReportButton } from '@/components/report/ReportButton';
 
 const NAV = [
   {
@@ -31,6 +32,7 @@ const NAV = [
     heading: 'You',
     items: [
       { to: '/app/progress', label: 'My progress', icon: ChartNoAxesColumn },
+      { to: '/app/certificates', label: 'Certificates', icon: Award },
       { to: '/app/profile', label: 'My profile', icon: CircleUserRound },
       { to: '/app/programs', label: 'My programs', icon: FolderCode },
       { to: '/app/pricing', label: 'Plans', icon: Crown },
@@ -138,6 +140,7 @@ export function AppLayout() {
               {xp}
               <span className="lbl">XP</span>
             </span>
+            <ReportButton kind="page" target="" title="" />
             <NotificationBell />
             <HelpButton />
             <Link to="/app/playground" className="icon-btn" aria-label="C playground: write and run your own C" title="C playground: write and run your own C">

@@ -10,6 +10,8 @@ import { ArrowLeft, ArrowRight, Check, CircleCheck, Clock, PanelRightOpen, Rotat
 import { Breadcrumbs, Card } from '@/components/ui/Card';
 import { allLessons, course, findLesson } from '@/data/course';
 import { useProgress } from '@/lib/progress';
+import { ReportButton } from '@/components/report/ReportButton';
+import { TamilBox, TamilToggle } from '@/components/learn/Tanglish';
 
 export const INTROS: Record<string, ReactNode> = {
   'pointers-arrays': (
@@ -631,6 +633,10 @@ export function LessonPage() {
                 <CircleCheck /> Completed
               </span>
             )}
+            <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 8, alignItems: 'center' }}>
+              <TamilToggle slug={slug} />
+              <ReportButton kind="lesson" target={slug} title={`Lesson: ${lesson.title}`} label />
+            </span>
           </div>
           <h1>{lesson.title}</h1>
           <p className="lead">{lesson.summary}</p>
@@ -645,6 +651,8 @@ export function LessonPage() {
             </ul>
           </div>
         </header>
+
+        <TamilBox slug={slug} title={lesson.title} />
 
         {INTROS[slug] && <RobotSays mood="talk">{INTROS[slug]}</RobotSays>}
 

@@ -259,6 +259,96 @@ function demoMask(v, people, key = '') {
   return v;
 }
 
+// ---- "Report a problem"
+const REPORT_KINDS = ['lesson', 'quiz', 'selfcheck', 'program', 'debug', 'puzzle', 'page'];
+const REPORT_REASONS = ['wrong', 'confusing', 'broken', 'other'];
+const reportHits = new Map();
+
+/**
+ * The hardest things in the course, from every (real) student's saved progress:
+ * lesson quiz questions most often wrong on the first try, practice programs students got stuck on,
+ * and logic puzzles solved with the most mistakes. Open problem reports are counted next to each.
+ */
+function hardInsights(all, reports) {
+  const parse = (v) => {
+    try {
+      return typeof v === 'string' ? JSON.parse(v) : v && typeof v === 'object' ? v : null;
+    } catch {
+      return null;
+    }
+  };
+  const quiz = new Map();
+  const progs = new Map();
+  const puzzles = new Map();
+  for (const { blob } of all) {
+    const qz = parse(blob['s2c-quiz-v1']);
+    if (qz) {
+      const open = {};
+      for (const mod of Object.values(qz.mistakes ?? {})) for (const [k, v] of Object.entries(mod ?? {})) open[k] = v;
+      const firstWrong = qz.firstWrong ?? {};
+      for (const [slug, arr] of Object.entries(qz.answers ?? {})) {
+        if (!Array.isArray(arr)) continue;
+        arr.forEach((pick, qi) => {
+          if (pick === null || pick === undefined) return;
+          const key = `${slug}#${qi}`;
+          const q = quiz.get(key) ?? { key, slug, qi, answered: 0, wrong: 0, q: '', lessonTitle: '' };
+          q.answered++;
+          const snap = firstWrong[key] ?? open[key];
+          if (snap) {
+            q.wrong++;
+            if (!q.q) {
+              q.q = String(snap.q ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
+              q.lessonTitle = String(snap.lessonTitle ?? '');
+            }
+          }
+          quiz.set(key, q);
+        });
+      }
+    }
+    const topic = parse(blob['s2c-topic-v1']) ?? {};
+    const done = new Set(parse(blob['s2c-progress-v1'])?.done ?? []);
+    for (const [k, v] of Object.entries(topic)) {
+      if (!k.startsWith('s2c-topicfails-') || !v || typeof v !== 'object') continue;
+      const id = k.slice('s2c-topicfails-'.length);
+      const p = progs.get(id) ?? { id, title: '', tried: 0, solved: 0, stuck: 0, fails: 0 };
+      p.title ||= String(v.t ?? '');
+      p.tried++;
+      p.fails += Number(v.n) || 0;
+      if (done.has(`topicprog-${id}`)) p.solved++;
+      else p.stuck++;
+      progs.set(id, p);
+    }
+    const gym = parse(blob['s2c-gym-v1']);
+    for (const [id, st] of Object.entries(gym?.solved ?? {})) {
+      const p = puzzles.get(id) ?? { id, solved: 0, mistakes: 0, withMistakes: 0 };
+      p.solved++;
+      p.mistakes += Number(st?.mistakes) || 0;
+      if (st?.mistakes > 0) p.withMistakes++;
+      puzzles.set(id, p);
+    }
+  }
+  const openReports = {};
+  for (const r of Array.isArray(reports) ? reports : []) if (r.status === 'open' && r.data?.target) openReports[r.data.target] = (openReports[r.data.target] ?? 0) + 1;
+  const pct = (x, y) => (y ? Math.round((x / y) * 100) : 0);
+  return {
+    students: all.length,
+    quiz: [...quiz.values()]
+      .filter((q) => q.answered >= 3 && q.wrong > 0)
+      .map((q) => ({ ...q, pct: pct(q.wrong, q.answered), reports: openReports[q.key] ?? 0 }))
+      .sort((x, y) => y.pct - x.pct || y.answered - x.answered)
+      .slice(0, 20),
+    programs: [...progs.values()]
+      .map((p) => ({ ...p, pctStuck: pct(p.stuck, p.tried), avgFails: p.tried ? Math.round((p.fails / p.tried) * 10) / 10 : 0, reports: openReports[p.id] ?? 0 }))
+      .sort((x, y) => y.stuck - x.stuck || y.avgFails - x.avgFails)
+      .slice(0, 15),
+    puzzles: [...puzzles.values()]
+      .filter((p) => p.solved >= 3)
+      .map((p) => ({ ...p, avg: Math.round((p.mistakes / p.solved) * 10) / 10, reports: openReports[p.id] ?? 0 }))
+      .sort((x, y) => y.avg - x.avg)
+      .slice(0, 15),
+  };
+}
+
 /** Everything as one JSON file (passwords are never included). */
 async function sendBackup(req, res, who) {
   const data = await store.backup();
@@ -544,6 +634,18 @@ async function api(req, res, url) {
     return send(res, 200, { ok: true, role: user?.role ?? 'student' });
   }
 
+  // ----- public: is this certificate real? (the QR code on every certificate opens /verify/<id>)
+  {
+    const m = /^\/api\/verify\/(S2C-[A-Z0-9]{3}-[A-Z0-9]{6})$/.exec(path);
+    if (m && method === 'GET') {
+      if (limited(req)) return fail(res, 429, 'Too many tries. Wait a minute and try again.');
+      const r = await store.getRecord('certificate', m[1]);
+      if (!r || r.status !== 'valid') return send(res, 200, { valid: false });
+      return send(res, 200, { valid: true, certificate: certOut(r) });
+    }
+    if (path.startsWith('/api/verify/')) return send(res, 200, { valid: false });
+  }
+
   // ----- errors that happen in a student's browser (for the admin's System page)
   if (path === '/api/log/client' && method === 'POST') {
     if (limited(req)) return send(res, 200, { ok: false });
@@ -591,6 +693,59 @@ async function api(req, res, url) {
       await store.putProgress(u.id, b.blob, cleanSummary(b.summary));
       await store.touch(u.id);
       return send(res, 200, { ok: true });
+    }
+
+    // ----- certificates: the ones this student has, and which more they have earned
+    if (path === '/api/me/certificates' && method === 'GET') {
+      const [mine, prog] = await Promise.all([store.listRecords('certificate', { userId: u.id }), u.demo ? null : store.getProgress(u.id)]);
+      const earned = u.demo ? { modules: [], course: false } : earnedFrom(prog?.blob);
+      return send(res, 200, { certificates: mine.map(certOut), earned, modules: COURSE_MAP.map((x) => ({ number: x.number, title: x.title, lessons: x.lessons.length })), ready: COURSE_MAP.length > 0, missing: !!mine.missing, demo: !!u.demo });
+    }
+    if (path === '/api/me/certificates/claim' && method === 'POST') {
+      if (u.demo) return fail(res, 400, 'The demo account cannot get certificates. Create your own free account to earn yours.');
+      if (!COURSE_MAP.length) return fail(res, 503, 'Certificates are not ready on this server yet. Please try again later.');
+      const b = await readBody(req);
+      const kind = b.kind === 'course' ? 'course' : 'module';
+      const mod = kind === 'module' ? COURSE_MAP.find((x) => x.number === Number(b.moduleNo)) : null;
+      if (kind === 'module' && !mod) return fail(res, 400, 'Unknown module.');
+      // the server checks the saved progress itself: the browser cannot just ask for a certificate
+      const prog = await store.getProgress(u.id);
+      const earned = earnedFrom(prog?.blob);
+      if (kind === 'module' ? !earned.modules.includes(mod.number) : !earned.course) return fail(res, 400, kind === 'module' ? `Finish every lesson in Module ${mod.number} first. If you just finished, wait 15 seconds for your progress to save, then try again.` : 'Finish every module first.');
+      const mine = await store.listRecords('certificate', { userId: u.id });
+      const have = mine.find((r) => r.data.kind === kind && (kind === 'course' || r.data.moduleNo === mod.number));
+      if (have) return send(res, 200, { certificate: certOut(have) });
+      const lessons = COURSE_MAP.reduce((n, x) => n + x.lessons.length, 0);
+      const data =
+        kind === 'module'
+          ? { kind, moduleNo: mod.number, name: u.name, subject: `Module ${mod.number} · ${mod.title}`, detail: `${mod.lessons.length} interactive lessons, practice problems and the module quiz, completed on Step2Code` }
+          : { kind, moduleNo: null, name: u.name, subject: COURSE_TITLE, detail: `All ${COURSE_MAP.length} modules · ${lessons} lessons · practice problems, quizzes and Bug Hunt` };
+      const r = await store.addRecord('certificate', { id: certId(kind, mod?.number ?? 0), userId: u.id, status: 'valid', data });
+      audit(req, 'certificate.issued', { user: u, target: r.id, details: { subject: data.subject } });
+      return send(res, 201, { certificate: certOut(r) });
+    }
+
+    // ----- the teacher's assignments for this student (the browser works out what is done from its own progress)
+    if (path === '/api/me/assignments' && method === 'GET') {
+      const list = await store.listRecords('assignment', { status: 'active' });
+      return send(res, 200, { assignments: list.filter((r) => assignFor(r, u)).map(assignOut), missing: !!list.missing });
+    }
+
+    // ----- "Report a problem" on a lesson, quiz question, program, Bug Hunt or puzzle (10 an hour per student)
+    if (path === '/api/me/report' && method === 'POST') {
+      const b = await readBody(req, 8 * 1024);
+      const kind = REPORT_KINDS.includes(b.kind) ? b.kind : null;
+      const reason = REPORT_REASONS.includes(b.reason) ? b.reason : null;
+      const page = clean(b.page, 200);
+      if (!kind || !reason || !/^\/(app|learn)(\/|$)/.test(page)) return fail(res, 400, 'Choose what is wrong, then send again.');
+      const now = Date.now();
+      const mine = (reportHits.get(u.id) ?? []).filter((t) => now - t < 3600e3);
+      if (mine.length >= 10) return fail(res, 429, 'Thanks! You have sent many reports this hour. Please try again a little later.');
+      reportHits.set(u.id, [...mine, now]);
+      const data = { kind, reason, note: clean(b.note, 300), target: clean(b.target, 120), title: clean(b.title, 160), page, name: u.name, email: u.email, demo: !!u.demo };
+      await store.addRecord('report', { userId: u.id, status: 'open', data });
+      audit(req, 'report.sent', { user: u, target: data.title || page, details: { kind, reason } });
+      return send(res, 201, { ok: true });
     }
 
     // ----- the student's own profile: name, college, department and year (email and plan are not theirs to change here)
@@ -931,6 +1086,102 @@ async function api(req, res, url) {
       return sendBackup(req, res, { user: a });
     }
 
+    // ---- problem reports from students
+    if (path === '/api/admin/reports/count' && method === 'GET') {
+      const list = await store.listRecords('report', { status: 'open', limit: 500 });
+      return send(res, 200, { open: list.length, missing: !!list.missing });
+    }
+    if (path === '/api/admin/reports' && method === 'GET') {
+      const status = ['open', 'fixed', 'ignored'].includes(url.searchParams.get('status')) ? url.searchParams.get('status') : 'open';
+      const list = await store.listRecords('report', { status, limit: 500 });
+      return send(res, 200, { reports: list.map((r) => ({ id: r.id, at: r.createdAt, status: r.status, ...r.data })), missing: !!list.missing });
+    }
+    {
+      const m = /^\/api\/admin\/reports\/([\w-]+)$/.exec(path);
+      if (m && method === 'PUT') {
+        const b = await readBody(req);
+        if (!['open', 'fixed', 'ignored'].includes(b.status)) return fail(res, 400, 'Choose open, fixed or ignored.');
+        const r = await store.getRecord('report', m[1]);
+        if (!r) return fail(res, 404, 'Report not found.');
+        await store.updateRecord('report', r.id, { status: b.status, data: { ...r.data, closedBy: a.email, closedAt: Date.now() } });
+        audit(req, 'report.' + b.status, { user: a, target: r.data.title || r.data.page });
+        return send(res, 200, { ok: true });
+      }
+    }
+    // ---- teacher assignments
+    if (path === '/api/admin/assignments' && method === 'GET') {
+      const [list, students, all] = await Promise.all([store.listRecords('assignment', { status: 'active' }), store.listStudents(), store.allProgress()]);
+      const blobs = new Map(all.map((p) => [p.userId, p.blob]));
+      const real = students.filter((s) => !s.demo);
+      const out = list.map((r) => {
+        const who = real.filter((s) => assignFor(r, s));
+        let done = 0;
+        let started = 0;
+        for (const s of who) {
+          const n = r.data.items.filter((it) => itemDone(blobs.get(s.id), it)).length;
+          if (n === r.data.items.length) done++;
+          else if (n > 0) started++;
+        }
+        return { ...assignOut(r), students: who.length, done, started };
+      });
+      // one entry per department, whatever the letter case students typed ("CSE" and "cse" are the same class)
+      const depts = new Map();
+      for (const s of real) {
+        const d = String(s.department ?? '').trim();
+        const k = d.toLowerCase();
+        if (d && (!depts.has(k) || d === d.toUpperCase())) depts.set(k, d); // prefer the capital spelling (CSE over cse)
+      }
+      const departments = [...depts.values()].sort();
+      return send(res, 200, { assignments: out, departments, missing: !!list.missing });
+    }
+    if (path === '/api/admin/assignments' && method === 'POST') {
+      const b = await readBody(req, 16 * 1024);
+      const title = clean(b.title, 100).replace(/\s+/g, ' ');
+      if (title.length < 3) return fail(res, 400, 'Give the assignment a name (at least 3 letters).');
+      const due = /^\d{4}-\d{2}-\d{2}$/.test(String(b.due ?? '')) ? b.due : '';
+      const year = /^[1-5]$/.test(String(b.year ?? '')) ? String(b.year) : '';
+      const department = clean(b.department, 40);
+      const seen = new Set();
+      const items = (Array.isArray(b.items) ? b.items : [])
+        .map((x) => ({ t: x?.t === 'problem' ? 'problem' : x?.t === 'lesson' ? 'lesson' : null, id: String(x?.id ?? '') }))
+        .filter((x) => x.t && /^[a-z0-9-]{1,80}$/.test(x.id) && (x.t !== 'lesson' || !LESSON_SET.size || LESSON_SET.has(x.id)) && !seen.has(x.t + x.id) && seen.add(x.t + x.id));
+      if (!items.length) return fail(res, 400, 'Choose at least one lesson or problem.');
+      if (items.length > 60) return fail(res, 400, 'Up to 60 items in one assignment. Split it into two.');
+      const r = await store.addRecord('assignment', { userId: a.id, status: 'active', data: { title, note: clean(b.note, 400), items, due, year, department, by: a.name } });
+      audit(req, 'assignment.create', { user: a, target: title, details: { items: items.length, year, department, due } });
+      return send(res, 201, { assignment: assignOut(r) });
+    }
+    {
+      const m = /^\/api\/admin\/assignments\/([\w-]+)$/.exec(path);
+      if (m && method === 'GET') {
+        const r = await store.getRecord('assignment', m[1]);
+        if (!r || r.status !== 'active') return fail(res, 404, 'Assignment not found.');
+        const [students, all] = await Promise.all([store.listStudents(), store.allProgress()]);
+        const blobs = new Map(all.map((p) => [p.userId, p.blob]));
+        const rows = students
+          .filter((s) => !s.demo && assignFor(r, s))
+          .map((s) => {
+            const finished = r.data.items.filter((it) => itemDone(blobs.get(s.id), it)).map((it) => it.t + ':' + it.id);
+            return { id: s.id, name: s.name, email: s.email, college: s.college ?? '', year: s.year ?? '', department: s.department ?? '', lastActive: s.lastActive ?? 0, finished };
+          });
+        return send(res, 200, { assignment: assignOut(r), rows });
+      }
+      if (m && method === 'DELETE') {
+        const r = await store.getRecord('assignment', m[1]);
+        if (!r) return fail(res, 404, 'Assignment not found.');
+        await store.deleteRecord('assignment', r.id);
+        audit(req, 'assignment.delete', { user: a, target: r.data.title });
+        return send(res, 200, { ok: true });
+      }
+    }
+
+    // ---- the hardest questions, programs and puzzles (worked out from every student's saved progress)
+    if (path === '/api/admin/insights/hard' && method === 'GET') {
+      const [all, students, reports] = await Promise.all([store.allProgress(), store.listStudents(), store.listRecords('report', { limit: 2000 })]);
+      const real = new Set(students.filter((x) => !x.demo).map((x) => x.id));
+      return send(res, 200, hardInsights(all.filter((p) => real.has(p.userId)), reports));
+    }
+
     // ---- "forgot password" requests from students
     if (path === '/api/admin/password-requests' && method === 'GET') {
       const r = await store.listPasswordRequests();
@@ -1044,10 +1295,47 @@ async function api(req, res, url) {
 // static files (the built React app) with SPA fallback
 // ---------------------------------------------------------------------------
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.json': 'application/json', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.json': 'application/json', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg' };
 
 // Content protection, step 2: paid content files (listed by the build in dist/content-gates.json)
 // are sent only to a signed-in student whose plan includes them, or to everyone while "Paid content" is off.
+// Certificates: the module → lessons list written by the build (scripts/prerender.mjs)
+const COURSE_FILE = join(DIST, 'course-map.json');
+const COURSE_MAP = existsSync(COURSE_FILE) ? JSON.parse(readFileSync(COURSE_FILE, 'utf8')) : [];
+const CERT_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I: easy to read aloud and type
+const certId = (kind, n) => `S2C-${kind === 'course' ? 'C00' : `M${String(n).padStart(2, '0')}`}-${Array.from(crypto.randomBytes(6), (x) => CERT_ABC[x % CERT_ABC.length]).join('')}`;
+const COURSE_TITLE = 'C Programming: Basics to Trees';
+/** Which certificates this student has earned, from their saved progress: module numbers, and whether the whole course is done. */
+function earnedFrom(blob) {
+  let done = [];
+  try {
+    done = JSON.parse(blob?.['s2c-progress-v1'] ?? '{}').done ?? [];
+  } catch {
+    done = [];
+  }
+  const set = new Set(done);
+  const modules = COURSE_MAP.filter((m) => m.lessons.every((slug) => set.has(`lesson-${slug}`))).map((m) => m.number);
+  return { modules, course: COURSE_MAP.length > 0 && modules.length === COURSE_MAP.length };
+}
+// Teacher assignments: a list of lessons and practice problems, for every student or one class (year and/or department)
+const LESSON_SET = new Set(COURSE_MAP.flatMap((m) => m.lessons));
+const parseJ = (v) => {
+  try {
+    return typeof v === 'string' ? JSON.parse(v) : v && typeof v === 'object' ? v : null;
+  } catch {
+    return null;
+  }
+};
+/** Is one assignment item finished in this saved progress? lesson: marked done; problem: all 6 steps passed. */
+function itemDone(blob, it) {
+  if (it.t === 'lesson') return (parseJ(blob?.['s2c-progress-v1'])?.done ?? []).includes(`lesson-${it.id}`);
+  return (parseJ(blob?.['s2c-problems-v1'])?.[it.id]?.done?.length ?? 0) >= 6;
+}
+const assignFor = (r, s) => (!r.data.year || String(s.year ?? '') === r.data.year) && (!r.data.department || String(s.department ?? '').trim().toLowerCase() === r.data.department.toLowerCase());
+const assignOut = (r) => ({ id: r.id, at: r.createdAt, title: r.data.title, note: r.data.note ?? '', items: r.data.items ?? [], due: r.data.due ?? '', year: r.data.year ?? '', department: r.data.department ?? '', by: r.data.by ?? '' });
+
+const certOut = (r) => ({ id: r.id, kind: r.data.kind, moduleNo: r.data.moduleNo ?? null, name: r.data.name, subject: r.data.subject, detail: r.data.detail, issuedAt: r.createdAt });
+
 const GATES_FILE = join(DIST, 'content-gates.json');
 const GATES = existsSync(GATES_FILE) ? JSON.parse(readFileSync(GATES_FILE, 'utf8')) : {};
 async function mayDownload(req, need) {
@@ -1066,8 +1354,8 @@ const ROUTES = [
   '/app/logic', '/app/logic/daily', '/app/logic/:',
   '/app/problems', '/app/problems/learn/:', '/app/problems/practice/:', '/app/problems/:',
   '/app/debug', '/app/debug/learn/:', '/app/debug/zoo', '/app/debug/zoo/:', '/app/debug/:',
-  '/app/progress', '/app/profile', '/app/pricing', '/app/checkout/:', '/app/playground', '/app/playground/python', '/app/programs', '/app/cheatsheet', '/app/teacher',
-  '/admin', '/admin/students', '/admin/insights', '/admin/pricing', '/admin/payments', '/admin/audit', '/admin/system',
+  '/app/progress', '/app/profile', '/app/pricing', '/app/checkout/:', '/app/playground', '/app/playground/python', '/app/programs', '/app/cheatsheet', '/app/certificates', '/app/teacher',
+  '/admin', '/admin/students', '/admin/insights', '/admin/pricing', '/admin/payments', '/admin/audit', '/admin/system', '/admin/reports', '/admin/assignments', '/verify/:',
 ];
 const ROUTE_RE = new RegExp(`^(?:${ROUTES.map((r) => r.replace(/:/g, '[^/]+')).join('|')})/?$`);
 const knownPage = (pathname) => ROUTE_RE.test(pathname);

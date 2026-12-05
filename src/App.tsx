@@ -10,6 +10,11 @@ import { ForgotPasswordPage, ResetPasswordPage } from '@/pages/ResetPassword';
 import { ContactPage, PrivacyPage, RefundPage, ShippingPage, TermsPage } from '@/pages/Legal';
 import { AdminAudit, AdminSystem } from '@/pages/admin/Ops';
 import { AdminPayments } from '@/pages/admin/Payments';
+import { AdminReports } from '@/pages/admin/Reports';
+import { AdminAssignments } from '@/pages/admin/Assignments';
+import { OfflineBanner } from '@/lib/offline';
+import { CertificatesPage } from '@/pages/app/Certificates';
+import { VerifyPage } from '@/pages/Verify';
 import { NotFoundPage } from '@/pages/NotFound';
 import { RouteTitle } from '@/components/layout/RouteTitle';
 import { DashboardPage } from '@/pages/app/Dashboard';
@@ -35,6 +40,7 @@ export function App() {
   return (
     <>
     <RouteTitle />
+    <OfflineBanner />
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
@@ -48,6 +54,7 @@ export function App() {
       <Route path="/refund" element={<RefundPage />} />
       <Route path="/shipping" element={<ShippingPage />} />
       <Route path="/contact" element={<ContactPage />} />
+      <Route path="/verify/:id" element={<VerifyPage />} />
       {/* free sample lessons: no login, for visitors and Google */}
       <Route path="/learn" element={<PublicLessonsPage />} />
       <Route path="/learn/:slug" element={<PublicLessonPage />} />
@@ -91,6 +98,7 @@ export function App() {
         <Route path="playground/python" element={<PlaygroundPage />} />
         <Route path="programs" element={<MyProgramsPage />} />
         <Route path="cheatsheet" element={<CheatSheetPage />} />
+        <Route path="certificates" element={<CertificatesPage />} />
         {/* faculty pages moved to the admin area */}
         <Route path="teacher" element={<Navigate to="/app" replace />} />
       </Route>
@@ -111,6 +119,8 @@ export function App() {
         <Route path="payments" element={<AdminPayments />} />
         <Route path="audit" element={<AdminAudit />} />
         <Route path="system" element={<AdminSystem />} />
+        <Route path="reports" element={<AdminReports />} />
+        <Route path="assignments" element={<AdminAssignments />} />
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />

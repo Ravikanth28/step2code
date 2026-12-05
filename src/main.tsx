@@ -30,9 +30,11 @@ import { App } from './App';
 import { ProgressProvider } from './lib/progress';
 import { installErrorReporter } from './lib/report';
 import { initTheme } from './lib/theme';
+import { registerOffline } from './lib/offline';
 
 installErrorReporter();
 initTheme();
+registerOffline();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

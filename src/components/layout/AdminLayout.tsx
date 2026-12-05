@@ -3,7 +3,7 @@ import { HelpButton, TourHost } from '@/components/tour/Tour';
 import { adminTours } from '@/components/tour/tours';
 import { ThemeToggle } from '@/lib/theme';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Activity, BellRing, ChartNoAxesColumn, IndianRupee, LayoutDashboard, Menu, ScrollText, ShieldCheck, Users, Wallet } from 'lucide-react';
+import { Activity, BellRing, ChartNoAxesColumn, ClipboardList, Flag, IndianRupee, LayoutDashboard, Menu, ScrollText, ShieldCheck, Users, Wallet } from 'lucide-react';
 import { LogoutButton } from './LogoutButton';
 import { Logo } from '@/components/ui/Logo';
 import { useAdmin } from '@/lib/session';
@@ -14,6 +14,8 @@ const NAV = [
   { to: '/admin/students', label: 'Students', icon: Users },
   { to: '/admin/payments', label: 'Payment requests', icon: Wallet },
   { to: '/admin/insights', label: 'Class insights', icon: ChartNoAxesColumn },
+  { to: '/admin/assignments', label: 'Assignments', icon: ClipboardList },
+  { to: '/admin/reports', label: 'Reports', icon: Flag },
   { to: '/admin/pricing', label: 'Plans & pricing', icon: IndianRupee },
   { to: '/admin/audit', label: 'Audit log', icon: ScrollText },
   { to: '/admin/system', label: 'System health', icon: Activity },
@@ -65,6 +67,22 @@ export function AdminLayout() {
     };
   }, []);
 
+  // red badge: open problem reports from students
+  const [openReports, setOpenReports] = useState(0);
+  useEffect(() => {
+    const check = () =>
+      api<{ open: number }>('/admin/reports/count')
+        .then((r) => setOpenReports(r.open))
+        .catch(() => {});
+    void check();
+    const t = setInterval(check, 120000);
+    window.addEventListener('s2c-reports', check);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener('s2c-reports', check);
+    };
+  }, []);
+
   return (
     <TourHost storeKey={tourKey} pick={adminTours} ready={toursReady} onSeen={saveTours}>
     <div className="app admin-app">
@@ -84,6 +102,11 @@ export function AdminLayout() {
               {to === '/admin/payments' && pending > 0 && (
                 <span className="nav-badge" aria-label={`${pending} waiting`}>
                   {pending}
+                </span>
+              )}
+              {to === '/admin/reports' && openReports > 0 && (
+                <span className="nav-badge" aria-label={`${openReports} open`}>
+                  {openReports}
                 </span>
               )}
             </NavLink>
