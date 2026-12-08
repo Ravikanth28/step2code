@@ -16,7 +16,7 @@ import { ListenButton } from '@/components/learn/LessonReader';
  */
 export const PUBLIC_LESSONS = course.filter((m) => m.lessons.length).map((m) => ({ ...m.lessons[0], module: m }));
 const isPublic = (slug: string) => PUBLIC_LESSONS.some((l) => l.slug === slug);
-const SITE = 'https://step2code-2ud1.onrender.com';
+const SITE = 'https://step2code.sidanex.com';
 
 /** The title and description in index.html (keep in step with it). */
 const SITE_DEFAULT = {

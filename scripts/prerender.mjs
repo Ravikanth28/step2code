@@ -36,7 +36,7 @@ globalThis.dispatchEvent ??= () => true;
 globalThis.requestAnimationFrame ??= () => 0;
 globalThis.cancelAnimationFrame ??= noop;
 globalThis.scrollTo ??= noop;
-globalThis.location ??= { href: 'https://step2code-2ud1.onrender.com/learn', pathname: '/learn', search: '', hash: '', origin: 'https://step2code-2ud1.onrender.com' };
+globalThis.location ??= { href: 'https://step2code.sidanex.com/learn', pathname: '/learn', search: '', hash: '', origin: 'https://step2code.sidanex.com' };
 
 // React warns that layout effects do not run on the server: expected here (they run in the browser)
 const quiet = console.error;
@@ -92,6 +92,27 @@ try {
     saved++;
   }
   console.log(`\n📄 prerender: saved ${saved} public pages as HTML for search engines (dist/learn/)`);
+
+  // sitemap: keeps every address already in public/sitemap.xml and adds the ones it is missing
+  // (each saved lesson page, /shorts and every short that has its file), so new shorts reach Google without editing it by hand
+  try {
+    const file = join(DIST, 'sitemap.xml');
+    const xml = readFileSync(file, 'utf8');
+    const have = new Set([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim()));
+    const { SHORTS, hasShortFile } = await vite.ssrLoadModule('/src/data/shorts/index.ts');
+    const want = [
+      ...PAGES.map((p) => ({ loc: SITE + p.path, freq: 'monthly', pri: '0.8' })),
+      { loc: `${SITE}/shorts`, freq: 'weekly', pri: '0.8' },
+      ...SHORTS.filter(hasShortFile).map((s) => ({ loc: `${SITE}/shorts/${s.slug}`, freq: 'monthly', pri: '0.6' })),
+    ].filter((u) => !have.has(u.loc) && have.add(u.loc));
+    if (want.length) {
+      const add = want.map((u) => `  <url>\n    <loc>${esc(u.loc)}</loc>\n    <changefreq>${u.freq}</changefreq>\n    <priority>${u.pri}</priority>\n  </url>\n`).join('');
+      writeFileSync(file, xml.replace('</urlset>', `${add}</urlset>`));
+    }
+    console.log(`🗺  sitemap: ${have.size} addresses (${want.length} added: lessons and shorts)`);
+  } catch (e) {
+    console.warn('⚠ sitemap not extended (public/sitemap.xml is used as it is):', e.message);
+  }
 } catch (e) {
   console.warn('\n⚠ prerender skipped (the site still works, Google just reads these pages more slowly):\n', e?.stack ?? e);
 } finally {

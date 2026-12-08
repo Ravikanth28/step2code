@@ -6,4 +6,4 @@ Disallow: /admin
 Disallow: /api/
 Disallow: /reset-password
 
-Sitemap: https://step2code-2ud1.onrender.com/sitemap.xml
+Sitemap: https://step2code.sidanex.com/sitemap.xml

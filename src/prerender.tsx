@@ -7,7 +7,7 @@ import { ProgressProvider } from './lib/progress';
 import { PUBLIC_LESSONS, PublicLessonPage, PublicLessonsPage } from './pages/learn/PublicLesson';
 import { Route, Routes, StaticRouter } from 'react-router-dom';
 
-export const SITE = 'https://step2code-2ud1.onrender.com';
+export const SITE = 'https://step2code.sidanex.com';
 
 /** Every page to save: the list and each free lesson, with what Google should show for it. */
 export const PAGES = [

@@ -10,7 +10,7 @@
  *  2. Sign in to Google as step2code.help@gmail.com → open script.google.com → New project.
  *  3. Delete what is in the editor, paste this whole file, and click Save.
  *  4. Project Settings (gear icon) → Script Properties → Add script property:
- *       SITE   = https://step2code-2ud1.onrender.com   (later: https://step2code.in)
+ *       SITE   = https://step2code.sidanex.com
  *       TOKEN  = the same text as BACKUP_TOKEN in Render
  *  5. Back in the editor, choose the function "backupNow" and click Run. Allow the permissions Google asks for.
  *     A file appears in Drive → "Step2Code backups".

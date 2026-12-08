@@ -6,3 +6,5 @@ dist
 server/data
 server/.env
 .env
+# project zips (index.zip holds server/.env): never commit
+*.zip

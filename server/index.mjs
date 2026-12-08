@@ -29,6 +29,14 @@ const PLAN_MONTHS = Math.min(36, Math.max(1, Math.round(Number(process.env.PLAN_
 const store = await openStore({ dataDir: resolve(process.env.DATA_DIR ?? join(HERE, 'data')) });
 const SECRET = process.env.SESSION_SECRET ?? store.secret;
 const PUBLIC_URL = (process.env.PUBLIC_URL ?? '').replace(/\/+$/, '');
+/** The real domain (from PUBLIC_URL). Pages opened on the old Render address are sent there with a 301. */
+const PUBLIC_HOST = (() => {
+  try {
+    return PUBLIC_URL ? new URL(PUBLIC_URL).host.toLowerCase() : '';
+  } catch {
+    return '';
+  }
+})();
 const LEGAL_VERSION = '2026-12-03'; // bump when the Terms / Privacy Policy change
 
 // ---------------------------------------------------------------------------
@@ -1394,6 +1402,23 @@ async function serveStatic(req, res, url) {
       return res.end(`This lesson is part of the ${need === 'premium' ? 'Premium' : 'Basic'} plan.`);
     }
   }
+  // A page with no saved HTML of its own (/shorts/…, /contact, /login …) gets the app's index.html, whose canonical link
+  // names the home page. Point it (and og:url) at the page's own address, or Google treats the page as a copy of the home page.
+  const path = url.pathname.replace(/\/+$/, '');
+  if (status === 200 && path && file === join(DIST, 'index.html')) {
+    const html = readFileSync(file, 'utf8').replace(/(<link rel="canonical" href=")([^"]*)(")|(<meta property="og:url" content=")([^"]*)(")/g, (m, a1, h1, z1, a2, h2, z2) => {
+      const href = h1 ?? h2;
+      let own;
+      try {
+        own = (new URL(href).origin + path).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      } catch {
+        return m;
+      }
+      return a1 ? a1 + own + z1 : a2 + own + z2;
+    });
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+    return res.end(req.method === 'HEAD' ? undefined : html);
+  }
   res.writeHead(status, {
     'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
     // paid files are never stored by shared caches (CDNs); free files are cached for a year
@@ -1432,6 +1457,14 @@ const server = http.createServer(async (req, res) => {
   if (PROD) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   res.setHeader('Content-Security-Policy', CSP);
   try {
+    // The old *.onrender.com address sends pages to the real domain (PUBLIC_URL) with a permanent redirect,
+    // so Google keeps one copy of each page, on the new domain. API calls (health checks, uptime monitors) are left alone.
+    const host = String(req.headers.host ?? '').toLowerCase().replace(/:\d+$/, '');
+    if (PUBLIC_HOST && !PUBLIC_HOST.endsWith('.onrender.com') && host.endsWith('.onrender.com') && host !== PUBLIC_HOST
+      && (req.method === 'GET' || req.method === 'HEAD') && !url.pathname.startsWith('/api/')) {
+      res.writeHead(301, { Location: PUBLIC_URL + url.pathname + url.search, 'Cache-Control': 'public, max-age=86400' });
+      return res.end();
+    }
     if (url.pathname.startsWith('/api/')) {
       // only same-origin JSON writes (blocks simple cross-site form posts)
       if (req.method !== 'GET' && !(req.headers['content-type'] ?? '').includes('application/json')) return fail(res, 415, 'Send JSON.');

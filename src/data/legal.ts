@@ -9,7 +9,7 @@ export const LEGAL = {
   /** The brand students see. */
   brand: 'Step2Code',
   /** Public website address. */
-  website: 'https://step2code-2ud1.onrender.com',
+  website: 'https://step2code.sidanex.com',
   /** Email for support, refunds and privacy requests. */
   contactEmail: 'step2code.help@gmail.com',
   /** The person who answers privacy complaints (Grievance Officer, required in India). TODO: the person's full name */

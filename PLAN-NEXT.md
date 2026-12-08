@@ -15,7 +15,7 @@ Last updated: 7 Dec 2026 (later the same day: **read section 6 first**: it has t
   step by step, with animations. Built with React + Vite + TypeScript. The server is `server/index.mjs`
   (Node). Data goes to Supabase in production, or to a local folder when the Supabase variables are empty.
 - Folder: `C:\Users\aravi\project_ervamp\project_try\New folder\jee\step2code` (not a git repo).
-- Live site: https://step2code-2ud1.onrender.com (deployed on Render).
+- Live site: https://step2code.sidanex.com (custom domain, DNS CNAME at Hostinger → Render service step2code-2ud1.onrender.com; the old onrender address 301-redirects pages there when PUBLIC_URL is set).
 - Commands:
   - `npm run dev`: local development
   - `npm run build`: type check + build + prerender (always run before saying "done")
@@ -399,3 +399,13 @@ class live mode, metro roadmap.
   paid-content summary.
 - **Testing without the real Supabase:** run the API with empty Supabase values and `DATA_DIR` pointing at a throwaway
   folder (empty values are not overridden by `server/.env`), so it uses a JSON file.
+
+### 6.8 New domain and Google (8 Dec 2026)
+- **Old address redirect:** `server/index.mjs` sends GET/HEAD page requests on any `*.onrender.com` host to `PUBLIC_URL`
+  with a 301 (`/api/…` is never redirected, so health checks and UptimeRobot keep working). Needs `PUBLIC_URL` set on Render.
+- **Own canonical per page:** pages served from the plain `dist/index.html` (`/shorts/…`, `/contact`, `/login` …) get their
+  canonical link and `og:url` rewritten by the server to their own address (before, they all named the home page).
+- **Sitemap grows itself:** `scripts/prerender.mjs` keeps every address in `public/sitemap.xml` and adds the saved lesson
+  pages, `/shorts` and every short that has its file (136 addresses on 8 Dec). New shorts need no sitemap edit.
+- **Still for the user to do:** redeploy, set `PUBLIC_URL`, add `https://step2code.sidanex.com/` in Google Search Console,
+  submit `sitemap.xml`, request indexing; update the Supabase Site URL / redirect URLs to the new domain.
