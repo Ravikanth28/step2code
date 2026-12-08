@@ -43,10 +43,11 @@ const FIXED: Record<string, string> = {
   '/admin/reports': 'Admin · Reports',
   '/admin/assignments': 'Admin · Assignments',
   '/app/certificates': 'Certificates',
+  '/app/shorts': 'Concept shorts',
 };
 
 /** Pages that set their own title. */
-const OWN_TITLE = /^\/(learn(\/.*)?|privacy|terms|refund|shipping|contact)$/;
+const OWN_TITLE = /^\/(learn(\/.*)?|shorts(\/.*)?|privacy|terms|refund|shipping|contact)$/;
 /** Pages search engines should not list. */
 const NO_INDEX = /^\/(admin(\/.*)?|register\/admin|reset-password|app(\/.*)?)$/;
 
@@ -67,6 +68,7 @@ export function titleFor(path: string): string | null {
   let m: RegExpExecArray | null;
   if ((m = /^\/app\/learn\/(skip|review)\/([^/]+)$/.exec(p))) return `Module ${m[2]} ${m[1] === 'skip' ? 'skip test' : 'review'} · ${BRAND}`;
   if ((m = /^\/app\/learn\/([^/]+)$/.exec(p))) return `${lessonTitle(m[1]) ?? 'Lesson'} · ${BRAND}`;
+  if (/^\/app\/shorts\/[^/]+$/.test(p)) return `Short · ${BRAND}`;
   if ((m = /^\/app\/logic\/([^/]+)$/.exec(p))) return `${TRACKS.find((t) => t.id === m![1])?.title ?? 'Logic track'} · Logic gym · ${BRAND}`;
   if ((m = /^\/app\/problems\/(learn|practice)\/([^/]+)$/.exec(p))) return `${m[1] === 'learn' ? 'Worked example' : 'Practice problem'} · Problems · ${BRAND}`;
   if (/^\/app\/problems\/[^/]+$/.test(p)) return `Problem · ${BRAND}`;

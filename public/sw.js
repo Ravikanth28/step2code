@@ -10,12 +10,14 @@
  *   app can open offline. Nothing else from /api is ever stored: payments, saving progress, certificates
  *   and reports always go to the server.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = `s2c-shell-${VERSION}`;
 const ASSETS = 's2c-assets';
 const PAGES = 's2c-pages';
 const PRIVATE = 's2c-private';
-const KEEP = [SHELL, ASSETS, PAGES, PRIVATE];
+// modules the student saved with "Download for offline" (free files; paid ones go to PRIVATE). Never trimmed.
+const OFFLINE = 's2c-offline';
+const KEEP = [SHELL, ASSETS, PAGES, PRIVATE, OFFLINE];
 const API_KEEP = /^\/api\/(auth\/me|me\/assignments)$/;
 
 self.addEventListener('install', (event) => {

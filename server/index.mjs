@@ -1349,8 +1349,8 @@ async function mayDownload(req, need) {
 // so search engines and link checkers see a real 404. Keep this list in step with App.tsx.
 const ROUTES = [
   '/', '/login', '/register', '/register/student', '/register/admin', '/forgot-password', '/reset-password',
-  '/privacy', '/terms', '/refund', '/shipping', '/contact', '/learn', '/learn/:',
-  '/app', '/app/learn', '/app/learn/skip/:', '/app/learn/review/:', '/app/learn/:',
+  '/privacy', '/terms', '/refund', '/shipping', '/contact', '/learn', '/learn/:', '/shorts', '/shorts/:',
+  '/app', '/app/learn', '/app/learn/skip/:', '/app/learn/review/:', '/app/learn/:', '/app/shorts', '/app/shorts/:',
   '/app/logic', '/app/logic/daily', '/app/logic/:',
   '/app/problems', '/app/problems/learn/:', '/app/problems/practice/:', '/app/problems/:',
   '/app/debug', '/app/debug/learn/:', '/app/debug/zoo', '/app/debug/zoo/:', '/app/debug/:',

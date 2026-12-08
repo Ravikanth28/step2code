@@ -23,8 +23,8 @@ export function LockTag({ need }: { need: Need }) {
 }
 
 const PERKS: Record<'basic' | 'premium', string[]> = {
-  basic: [`${BASIC_MODULES_TEXT}, every lesson`, 'All Problems: worked examples + practice', 'Animated lessons with Bit'],
-  premium: ['Everything in Basic', `${PREMIUM_MODULES_TEXT}: advanced DSA`, 'Logic gym: every track', 'Bug Hunt: zoo, 4 practice tracks', 'Interview mode + mock tests'],
+  basic: [`${BASIC_MODULES_TEXT}, every lesson`, 'All Problems: worked examples + practice', 'Animated lessons with Bit', 'Fix the bug + trace table after every lesson', '"Show me the fix" + offline download'],
+  premium: ['Everything in Basic', `${PREMIUM_MODULES_TEXT}: advanced DSA`, 'Logic gym: every track', 'Bug Hunt: zoo, 4 practice tracks', 'Interview mode + mock tests', `Offline download for ${PREMIUM_MODULES_TEXT.toLowerCase()}`],
 };
 
 /** Shown instead of locked content. */

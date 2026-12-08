@@ -238,11 +238,17 @@ const BUGS: Bug[] = [
   },
   {
     code: ['while (fast != NULL && fast->next != NULL) {', '    slow = slow->next;', '    fast = fast->next;', '    if (slow == fast) return 1;', '}'],
-    question: 'On a list with a loop this never returns 1. Why?',
-    options: ['fast moves only 1 step, the same speed as slow: they never meet', 'slow should start at NULL', 'The check is in the wrong place', 'Nothing wrong'],
+    question: 'Both start at head. This says the plain list 10 → 20 → 30 (no loop) has a loop. Why?',
+    options: [
+      'fast moves only 1 step, the same as slow: after the first move both are on 20, so slow == fast at once',
+      'slow should start at NULL',
+      'The check is in the wrong place',
+      'Nothing wrong',
+    ],
     answer: 0,
     fix: ['while (fast != NULL && fast->next != NULL) {', '    slow = slow->next;', '    fast = fast->next->next;', '    if (slow == fast) return 1;', '}'],
-    explain: 'Two runners at the same speed stay the same distance apart forever.',
+    explain:
+      'Two runners who start together at the same speed are side by side after every step, so the check is true on the very first round for ANY list of 2 or more nodes. fast must move 2 steps: then it only catches slow by going round a loop.',
   },
 ];
 

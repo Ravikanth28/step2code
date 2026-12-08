@@ -10,6 +10,7 @@ import { allLessons, course } from '@/data/course';
 import { useProgress } from '@/lib/progress';
 import { LockTag } from '@/components/paywall/Paywall';
 import { lessonNeed } from '@/lib/access';
+import { ModuleOffline } from '@/components/learn/ModuleOffline';
 
 export function CoursePage() {
   const quiz = useQuizState();
@@ -155,6 +156,7 @@ export function CoursePage() {
                       </Link>
                     );
                   })}
+                  {!locked && <ModuleOffline m={m} tabbable={isOpen} />}
                   {!locked && (toFix > 0 || (mDone === m.lessons.length && m.lessons.length > 0)) && (
                     <Link to={`/app/learn/review/${m.id}`} className={`lesson-row mreview-row ${toFix ? '' : 'done'}`} tabIndex={isOpen ? 0 : -1}>
                       <span className="idx">{toFix ? <RotateCcw /> : <Check />}</span>

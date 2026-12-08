@@ -7,7 +7,8 @@ import { api, daysLeft, fmtDate, PLAN_NAME, type Plan, type User } from '@/lib/a
 import { useStudent } from '@/lib/session';
 import { UpiPay, type PayRequest } from '@/components/pay/UpiPay';
 import { PayNotice } from '@/components/pay/PayNotice';
-import { BASIC_MODULES_TEXT, PREMIUM_MODULES_TEXT } from '@/lib/access';
+import { BASIC_MODULES_TEXT, PLAN_COUNTS, PREMIUM_MODULES_TEXT } from '@/lib/access';
+import { SHORTS } from '@/data/shorts';
 
 const PLANS = [
   {
@@ -15,21 +16,45 @@ const PLANS = [
     icon: Lock,
     name: 'Free',
     tag: 'Try every section',
-    items: ['First lesson of every C module', 'First problem + first worked example', 'First Logic gym track + daily workout', 'First item of every Bug Hunt part'],
+    items: [
+      'First lesson of every C module',
+      'First problem + first worked example',
+      'First Logic gym track + daily workout',
+      'First item of every Bug Hunt part',
+      `All ${SHORTS.length} concept shorts (70 seconds each)`,
+      'Read aloud: any lesson you can open',
+      'C playground: error arrow + plain explanation',
+      'Fix the bug + trace table in every first lesson',
+    ],
   },
   {
     id: 'basic' as Plan,
     icon: Sparkles,
     name: 'Basic',
     tag: 'Learn C properly',
-    items: [`${BASIC_MODULES_TEXT}, every lesson`, 'All Problems: worked examples + 20 practice', 'Animated lessons, trace tables, code labs', 'Progress saved to your account'],
+    items: [
+      `${BASIC_MODULES_TEXT}, every lesson`,
+      'All Problems: worked examples + 20 practice',
+      'Animated lessons, trace tables, code labs',
+      'Progress saved to your account',
+      `Fix the bug + trace table after every lesson (modules 1–${PLAN_COUNTS.basicModules})`,
+      'C playground: "Show me the fix"',
+      `Download modules 1–${PLAN_COUNTS.basicModules} for offline`,
+    ],
   },
   {
     id: 'premium' as Plan,
     icon: Crown,
     name: 'Premium',
     tag: 'Get placement ready',
-    items: ['Everything in Basic', `${PREMIUM_MODULES_TEXT}: advanced DSA (linked lists, stacks, hashing, trees)`, 'Logic gym: every track', 'Bug Hunt: 25-bug zoo + 4 practice tracks', 'Interview mode: output, Automata Fix, mock tests'],
+    items: [
+      'Everything in Basic',
+      `${PREMIUM_MODULES_TEXT}: advanced DSA (linked lists, stacks, hashing, trees)`,
+      'Logic gym: every track',
+      'Bug Hunt: 25-bug zoo + 4 practice tracks',
+      'Interview mode: output, Automata Fix, mock tests',
+      `Fix the bug, trace tables and offline download for ${PREMIUM_MODULES_TEXT.toLowerCase()}`,
+    ],
   },
 ];
 const RANK: Record<Plan, number> = { free: 0, basic: 1, premium: 2 };

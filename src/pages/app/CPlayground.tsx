@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, ChevronDown, Download, Eye, FileCode2, FilePlus2, Keyboard, Lightbulb, Pencil, Play, RotateCcw, ScrollText, Terminal, Trash2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, Download, Eye, FileCode2, FilePlus2, Keyboard, Lightbulb, Lock, Pencil, Play, RotateCcw, ScrollText, Terminal, Trash2, Wand2 } from 'lucide-react';
 import { highlight } from '@/lib/highlight';
 import { PageHeader } from '@/components/ui/Card';
 import { ProgramRunner } from '@/components/learn/ProgramRunner';
@@ -9,6 +9,8 @@ import { Robot } from '@/components/learn/Robot';
 import { runProgram } from '@/lib/cprog';
 import { runMemOutput } from '@/lib/cmem';
 import { dayOf, useProgress } from '@/lib/progress';
+import { applyFix, helpForError, hintForCode, type ErrorHelp } from '@/lib/cfix';
+import { useCanOpen } from '@/components/paywall/Paywall';
 import { BLANK_PROGRAM, MAX_PROGRAMS, cFileName, createProgram, deleteProgram, downloadC, openProgram, setFirstProgram, updateProgram, usePrograms, type Program } from '@/lib/programStore';
 
 // ---------------------------------------------------------------------------
@@ -259,6 +261,51 @@ const SYMBOLS: [string, string, number?][] = [
   ['#', '#'],
 ];
 
+/** "Show me the fix": the wrong line(s) and the right one(s), and a button that applies it. Basic plan. */
+function FixBox({ help, onApply }: { help: ErrorHelp; onApply: () => void }) {
+  const can = useCanOpen();
+  const [open, setOpen] = useState(false);
+  const fix = help.fix;
+  if (!fix) return null;
+  if (!can('basic'))
+    return (
+      <div className="cpg-fix-lock">
+        <Lock aria-hidden /> <b>Show me the fix</b> is part of Basic.{' '}
+        <Link to="/app/pricing" className="text-sm">
+          See plans
+        </Link>
+      </div>
+    );
+  if (!open)
+    return (
+      <button type="button" className="btn btn-sm cpg-fix-btn" onClick={() => setOpen(true)}>
+        <Wand2 /> Show me the fix
+      </button>
+    );
+  return (
+    <div className="cpg-fix">
+      <div className="cpg-fix-diff" aria-label="The fix">
+        {fix.before.map((l, i) => (
+          <div key={`b${i}`} className="del">
+            <span>{fix.line + i}</span>
+            <code>- {l.trim() || ' '}</code>
+          </div>
+        ))}
+        {fix.after.map((l, i) => (
+          <div key={`a${i}`} className="add">
+            <span>{fix.line + i}</span>
+            <code>+ {l.trim() || ' '}</code>
+          </div>
+        ))}
+        {fix.after.length === 0 && <div className="add note">(delete this line)</div>}
+      </div>
+      <button type="button" className="btn btn-sm btn-primary" onClick={onApply}>
+        <CheckCircle2 /> Apply the fix
+      </button>
+    </div>
+  );
+}
+
 export function CPlaygroundPage() {
   const { award } = useProgress();
   const saved = usePrograms();
@@ -403,6 +450,17 @@ export function CPlaygroundPage() {
   };
 
   const ok = result && !result.error;
+  // feature 7: plain-English help for the error (or a hint when it ran but a line looks wrong)
+  const help = useMemo(() => (result ? (result.error ? helpForError(lines, result.error, result.errorLine) : hintForCode(lines)) : null), [result, lines]);
+  const arrow = help?.line ?? result?.errorLine ?? null;
+  const arrowKind = help?.level === 'hint' ? 'hint' : 'err';
+  const fixIt = () => {
+    if (!help?.fix) return;
+    setCode(applyFix(lines, help.fix).join('\n'));
+    setResult(null);
+    setStepping(false);
+    setToast(`Fixed line ${help.fix.line}. Press Run to try again.`);
+  };
 
   return (
     <div className="stack cpg">
@@ -490,7 +548,7 @@ export function CPlaygroundPage() {
           <div className="cpg-area">
             <div className="cpg-gutter" ref={gutter} aria-hidden>
               {lines.map((_, k) => (
-                <div key={k} className={result?.errorLine === k + 1 ? 'err' : ''}>
+                <div key={k} className={arrow === k + 1 ? arrowKind : ''}>
                   {k + 1}
                 </div>
               ))}
@@ -498,7 +556,7 @@ export function CPlaygroundPage() {
             <div className="cpg-code">
               <pre className="cpg-hl" ref={hl} aria-hidden>
                 {lines.map((l, k) => (
-                  <div key={k} className={result?.errorLine === k + 1 ? 'err' : ''}>
+                  <div key={k} className={arrow === k + 1 ? arrowKind : ''}>
                     {highlight(l, 'c')}
                   </div>
                 ))}
@@ -600,15 +658,19 @@ export function CPlaygroundPage() {
                 <Robot mood="sad" size={40} />
                 <div>
                   <b>
-                    {/INFINITE LOOP|too many steps|ran for too long/i.test(result.error)
-                      ? `Infinite loop: time limit reached, so it was stopped${result.errorLine ? ` near line ${result.errorLine}` : ''}`
-                      : /^Missing ;/.test(result.error)
-                        ? `Missing ; on line ${result.errorLine}`
-                        : result.errorLine
-                        ? `Problem near line ${result.errorLine}`
-                        : 'Your program stopped'}
+                    {help?.title ??
+                      (/INFINITE LOOP|too many steps|ran for too long/i.test(result.error)
+                        ? `Infinite loop: time limit reached, so it was stopped${result.errorLine ? ` near line ${result.errorLine}` : ''}`
+                        : /^Missing ;/.test(result.error)
+                          ? `Missing ; on line ${result.errorLine}`
+                          : result.errorLine
+                            ? `Problem near line ${result.errorLine}`
+                            : 'Your program stopped')}
                   </b>
-                  <p>{result.error}</p>
+                  {help && help.line && <span className="cpg-err-at">➜ line {help.line}</span>}
+                  <p>{help?.plain ?? result.error}</p>
+                  {help && help.plain !== result.error && help.plain !== result.error.replace(/^Error:\s*/, '') && <p className="cpg-err-raw">The runner said: {result.error}</p>}
+                  {help && <FixBox key={`${ranAt}`} help={help} onApply={fixIt} />}
                   <button className="btn btn-ghost btn-sm" onClick={stepThrough}>
                     <Eye /> Watch it step by step to find the problem
                   </button>
@@ -619,6 +681,17 @@ export function CPlaygroundPage() {
               <div className="cpg-okline">
                 <Robot mood="celebrate" size={36} />
                 <span>Ran in {result.steps} steps. Want to see how? Press Run step by step.</span>
+              </div>
+            )}
+            {ok && help && (
+              <div className="cpg-hint">
+                <Lightbulb aria-hidden />
+                <div>
+                  <b>Heads up: {help.title}</b>
+                  {help.line && <span className="cpg-err-at">➜ line {help.line}</span>}
+                  <p>{help.plain}</p>
+                  <FixBox key={`${ranAt}`} help={help} onApply={fixIt} />
+                </div>
               </div>
             )}
           </section>

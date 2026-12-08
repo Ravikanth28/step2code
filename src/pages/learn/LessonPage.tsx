@@ -12,6 +12,8 @@ import { allLessons, course, findLesson } from '@/data/course';
 import { useProgress } from '@/lib/progress';
 import { ReportButton } from '@/components/report/ReportButton';
 import { TamilBox, TamilToggle } from '@/components/learn/Tanglish';
+import { ListenButton } from '@/components/learn/LessonReader';
+import { LessonExtras, ShortLinks } from '@/components/learn/LessonExtras';
 
 export const INTROS: Record<string, ReactNode> = {
   'pointers-arrays': (
@@ -567,6 +569,18 @@ export function lessonComponent(slug: string) {
   return c;
 }
 
+/** Fetches a lesson's file without showing it (for "Download for offline"). Resolves false when it cannot. */
+export function preloadLesson(slug: string): Promise<boolean> {
+  const f = LESSON_FILES[slug];
+  const load = f && LESSON_MODULES[`./lessons/${f.file}.tsx`];
+  return load
+    ? load().then(
+        () => true,
+        () => false,
+      )
+    : Promise.resolve(false);
+}
+
 const PANEL_KEY = 's2c-lesson-panel';
 
 export function LessonPage() {
@@ -634,6 +648,8 @@ export function LessonPage() {
               </span>
             )}
             <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 8, alignItems: 'center' }}>
+              <ShortLinks slug={slug} />
+              <ListenButton key={slug} />
               <TamilToggle slug={slug} />
               <ReportButton kind="lesson" target={slug} title={`Lesson: ${lesson.title}`} label />
             </span>
@@ -661,6 +677,7 @@ export function LessonPage() {
             <LessonQuizCtx.Provider value={{ slug, moduleId: lesson.module.id, moduleNumber: lesson.module.number, title: lesson.title }}>
               <Content complete={complete} />
             </LessonQuizCtx.Provider>
+            <LessonExtras slug={slug} />
           </Suspense>
         </ContentBoundary>
 

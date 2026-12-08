@@ -17,7 +17,7 @@ export function ContentLoading({ what = 'content' }: { what?: string }) {
  * Wraps content that is downloaded on demand. On the live site the server refuses to send paid
  * content to a student whose plan does not include it: then the paywall is shown instead.
  */
-export class ContentBoundary extends Component<{ need: Need; what: string; children: ReactNode }, { failed: boolean }> {
+export class ContentBoundary extends Component<{ need: Need; what: string; children: ReactNode; /** shown above the "could not load" box (a way back) */ head?: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
@@ -26,13 +26,16 @@ export class ContentBoundary extends Component<{ need: Need; what: string; child
     if (!this.state.failed) return this.props.children;
     if (this.props.need !== 'free') return <Paywall need={this.props.need} what={this.props.what} />;
     return (
-      <div className="content-failed">
-        <b>Could not load this part.</b>
-        <span className="muted">Check your internet connection and try again.</span>
-        <button className="btn btn-secondary btn-sm" onClick={() => window.location.reload()}>
-          <RotateCcw /> Try again
-        </button>
-      </div>
+      <>
+        {this.props.head}
+        <div className="content-failed">
+          <b>Could not load this part.</b>
+          <span className="muted">Check your internet connection and try again.</span>
+          <button className="btn btn-secondary btn-sm" onClick={() => window.location.reload()}>
+            <RotateCcw /> Try again
+          </button>
+        </div>
+      </>
     );
   }
 }

@@ -8,6 +8,7 @@ import { ContentBoundary, ContentLoading } from '@/components/paywall/ContentBou
 import { course, findLesson } from '@/data/course';
 import { LEGAL } from '@/data/legal';
 import { INTROS, lessonComponent } from './LessonPage';
+import { ListenButton } from '@/components/learn/LessonReader';
 
 /**
  * Free sample lessons that anyone can read without an account (and Google can index):
@@ -39,7 +40,7 @@ function useSeo(title: string, description: string, path: string) {
   }, [title, description, path]);
 }
 
-function PublicShell({ children }: { children: React.ReactNode }) {
+export function PublicShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="pub">
       <header className="pub-top">
@@ -49,6 +50,9 @@ function PublicShell({ children }: { children: React.ReactNode }) {
         <nav>
           <Link to="/learn" className="pub-link">
             Free lessons
+          </Link>
+          <Link to="/shorts" className="pub-link">
+            Shorts
           </Link>
           <ThemeToggle />
           <Link to="/login" className="btn btn-ghost btn-sm">
@@ -194,6 +198,9 @@ export function PublicLessonPage() {
               <Clock /> {lesson.minutes} min
             </span>
             <span className="badge badge-success">Free, no login</span>
+            <span style={{ marginLeft: 'auto' }}>
+              <ListenButton key={slug} />
+            </span>
           </div>
           <h1>{lesson.title}</h1>
           <p className="lead">{lesson.summary}</p>

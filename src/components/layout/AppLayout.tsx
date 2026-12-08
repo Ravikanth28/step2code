@@ -5,7 +5,7 @@ import { NotificationBell } from '@/components/notify/NotificationBell';
 import { UnlockWatcher } from '@/components/unlock/StepLock';
 import { ThemeToggle } from '@/lib/theme';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Brain, Bug, CircleUserRound, ChartNoAxesColumn, Crown, Flame, GraduationCap, House, Menu, Puzzle, ScrollText, Sparkles, SquareTerminal, Zap, FolderCode, Award } from 'lucide-react';
+import { Brain, Bug, CircleUserRound, Clapperboard, ChartNoAxesColumn, Crown, Flame, GraduationCap, House, Menu, Puzzle, ScrollText, Sparkles, SquareTerminal, Zap, FolderCode, Award } from 'lucide-react';
 import { LogoutButton } from './LogoutButton';
 import { Logo } from '@/components/ui/Logo';
 import { SearchBox } from './SearchBox';
@@ -22,6 +22,7 @@ const NAV = [
     items: [
       { to: '/app', label: 'Dashboard', icon: House, end: true },
       { to: '/app/learn', label: 'C course', icon: GraduationCap },
+      { to: '/app/shorts', label: 'Shorts', icon: Clapperboard },
       { to: '/app/logic', label: 'Logic gym', icon: Brain },
       { to: '/app/problems', label: 'Problems', icon: Puzzle },
       { to: '/app/debug', label: 'Debug lab', icon: Bug },

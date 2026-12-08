@@ -35,6 +35,7 @@ import { CheckoutPage, PricingPage } from '@/pages/app/Pricing';
 import { AdminDashboard, AdminInsights, AdminPricing, AdminStudents } from '@/pages/admin/Admin';
 import { GatedDebugWorked, GatedLesson, GatedLogicTrack, GatedMock, GatedPractice, GatedWorked, GatedZooBug, StepAutomata, StepDebugTrack, StepOutput, StepZoo } from '@/pages/gated';
 import { SkipTestPage } from '@/pages/learn/SkipTest';
+import { PublicShortPage, PublicShortsPage, ShortPage, ShortsPage } from '@/pages/app/Shorts';
 
 export function App() {
   return (
@@ -58,6 +59,9 @@ export function App() {
       {/* free sample lessons: no login, for visitors and Google */}
       <Route path="/learn" element={<PublicLessonsPage />} />
       <Route path="/learn/:slug" element={<PublicLessonPage />} />
+      {/* concept shorts are free for everyone */}
+      <Route path="/shorts" element={<PublicShortsPage />} />
+      <Route path="/shorts/:slug" element={<PublicShortPage />} />
 
       {/* student area: only a signed-in student */}
       <Route
@@ -73,6 +77,8 @@ export function App() {
         <Route path="learn/skip/:module" element={<SkipTestPage />} />
         <Route path="learn/review/:module" element={<ModuleReviewPage />} />
         <Route path="learn/:slug" element={<GatedLesson />} />
+        <Route path="shorts" element={<ShortsPage />} />
+        <Route path="shorts/:slug" element={<ShortPage />} />
         <Route path="logic" element={<LogicPage />} />
         <Route path="logic/daily" element={<LogicDailyPage />} />
         <Route path="logic/:track" element={<GatedLogicTrack />} />

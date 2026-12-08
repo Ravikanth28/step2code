@@ -45,6 +45,17 @@ function practiceFor(slug: string) {
   return C;
 }
 
+/** Fetches a lesson's practice file without showing it (for "Download for offline"). */
+export function preloadPractice(slug: string): Promise<boolean> {
+  const load = FILES[`../../pages/learn/practice/${slug}.tsx`];
+  return load
+    ? load().then(
+        () => true,
+        () => false,
+      )
+    : Promise.resolve(false);
+}
+
 export function LessonPractice({ slug }: { slug: string }) {
   const C = practiceFor(slug);
   if (!C) return null;

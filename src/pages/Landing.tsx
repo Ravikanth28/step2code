@@ -32,6 +32,7 @@ import { highlight } from '@/lib/highlight';
 import { course } from '@/data/course';
 import { AUTO, OUTPUT } from '@/data/debug/interview';
 import { BASIC_MODULES_TEXT, PREMIUM_MODULES_TEXT } from '@/lib/access';
+import { SHORTS } from '@/data/shorts';
 import { COUNTS } from '@/lib/counts';
 
 // ---------------------------------------------------------------------------
@@ -526,9 +527,9 @@ export function LandingPage() {
           </div>
           <div className="lp-prices">
             {[
-              { id: 'free', icon: ShieldCheck, name: 'Free', price: '₹0', tag: 'forever', items: ['First lesson of every C module', 'First problem and worked example', 'First Logic gym track + daily workout', 'First item of every Bug Hunt part'] },
-              { id: 'basic', icon: Sparkles, name: 'Basic', price: `₹${prices.basic}`, tag: term, items: [`${BASIC_MODULES_TEXT}, every lesson`, 'All Problems with the 6-step method', 'Animated lessons, trace tables, code labs', 'Progress saved to your account'] },
-              { id: 'premium', icon: Crown, name: 'Premium', price: `₹${prices.premium}`, tag: term, items: ['Everything in Basic', `${PREMIUM_MODULES_TEXT}: advanced DSA`, 'Logic gym: every track', 'Bug Hunt: zoo + 4 practice tracks', 'Interview mode + mock tests'] },
+              { id: 'free', icon: ShieldCheck, name: 'Free', price: '₹0', tag: 'forever', items: ['First lesson of every C module', 'First problem and worked example', 'First Logic gym track + daily workout', 'First item of every Bug Hunt part', `All ${SHORTS.length} concept shorts, 70 seconds each`, 'Read aloud + error hints in the C playground'] },
+              { id: 'basic', icon: Sparkles, name: 'Basic', price: `₹${prices.basic}`, tag: term, items: [`${BASIC_MODULES_TEXT}, every lesson`, 'All Problems with the 6-step method', 'Animated lessons, trace tables, code labs', 'Progress saved to your account', 'Fix the bug after every lesson', '"Show me the fix" + offline download'] },
+              { id: 'premium', icon: Crown, name: 'Premium', price: `₹${prices.premium}`, tag: term, items: ['Everything in Basic', `${PREMIUM_MODULES_TEXT}: advanced DSA`, 'Logic gym: every track', 'Bug Hunt: zoo + 4 practice tracks', 'Interview mode + mock tests', `Offline download for ${PREMIUM_MODULES_TEXT.toLowerCase()}`] },
             ].map((p) => (
               <div key={p.id} className={`lp-price ${p.id}`}>
                 {p.id === 'premium' && <span className="lp-ribbon">Best value</span>}

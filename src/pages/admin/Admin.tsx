@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BadgeIndianRupee, Brain, Bug, Check, Crown, GraduationCap, IndianRupee, Lock, LockOpen, Puzzle, ShieldCheck, Sparkles, UserCheck, Users } from 'lucide-react';
+import { BadgeIndianRupee, Brain, Bug, Check, CloudDownload, Crown, GraduationCap, IndianRupee, Lock, LockOpen, Puzzle, ShieldCheck, Sparkles, UserCheck, Users, Wand2 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/Card';
 import { AreaChart, BarChart, Donut } from '@/components/charts/Charts';
 import { api, initials, PLAN_NAME, type Plan, type Settings } from '@/lib/api';
@@ -129,6 +129,9 @@ const SECTIONS = [
   { icon: Puzzle, name: 'Problems', free: 'First worked example + first practice problem', plan: 'basic' as Plan },
   { icon: Brain, name: 'Logic gym', free: 'First track + the daily workout', plan: 'premium' as Plan },
   { icon: Bug, name: 'Bug Hunt', free: 'First item of each part (example, zoo bug, every track, interview)', plan: 'premium' as Plan },
+  { icon: Bug, name: 'Fix the bug + trace table (end of lessons)', free: `In the first lesson of every module. Modules 1–${PLAN_COUNTS.basicModules}: Basic, ${PREMIUM_MODULES_TEXT}: Premium`, plan: 'basic' as Plan },
+  { icon: Wand2, name: 'C playground: "Show me the fix"', free: 'Error arrow + plain explanation for everyone', plan: 'basic' as Plan },
+  { icon: CloudDownload, name: 'Download modules for offline', free: `Not in Free. Modules 1–${PLAN_COUNTS.basicModules}: Basic, ${PREMIUM_MODULES_TEXT}: Premium`, plan: 'basic' as Plan },
 ];
 
 // ---------------------------------------------------------------------------
